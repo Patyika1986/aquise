@@ -1,0 +1,4 @@
+*.json
+.vercel/
+.env*
+node_modules/
