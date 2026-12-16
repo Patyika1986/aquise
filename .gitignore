@@ -1,4 +1,4 @@
-*.json
+Akquise-*.json
 .vercel/
 .env*
 node_modules/

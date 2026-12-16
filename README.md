@@ -1,8 +1,21 @@
 # Akquise für Peters Digital Factory
 
-[Auf Vercel importieren](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2FPatyika1986%2Faquise)
+## Einrichtung auf Vercel
 
-Statische Anwendung ohne externe Bibliotheken. Auf Vercel den Branch `main`, das Hauptverzeichnis und bei Bedarf das Framework **Other** wählen. Kein Build, keine Datenbank und keine Umgebungsvariablen erforderlich. Lokal mit `python3 -m http.server 3031 --bind 127.0.0.1` starten und http://127.0.0.1:3031 öffnen.
+1. Im Projekt **aquise** unter **Storage → Create Database → Neon** ein eigenes PostgreSQL-Projekt in Frankfurt anlegen und für Production verbinden. Bei einer vorhandenen dedizierten Datenbank **Connect** verwenden. Die Integration muss `DATABASE_URL` bereitstellen. Eine gepoolte TLS-Verbindung verwenden. Keine Produktivdatenbank für Vorschauversionen freigeben.
+2. Unter **Settings → Environment Variables** für Production `APP_PASSWORD` mit einem zufällig generierten Passwort (mindestens 16, empfohlen 24 oder mehr Zeichen) als Sensitive eintragen und im Passwortmanager sichern. Keine Geheimnisse im Repository ablegen.
+3. **Deployments → aktuelles Production-Deployment → … → Redeploy**. Ein Aufruf von /api/sync per POST mit X-Aquise: 1 und JSON initialisiert die Tabellen automatisch. Die Startseite macht das selbst.
+4. Auf dem bisherigen Gerät anmelden und gegebenenfalls die alte lokale Kopie übernehmen. Der Import ersetzt den gesamten Serverstand. Vorher sichern. Erst nach der Kontrolle am zweiten Gerät die alte Browserkopie entfernen.
+
+## Betrieb
+
+Ein gemeinsamer Zugang für eine Person. Die API prüft Sitzungen bei jedem Zugriff. Das Sitzungscookie läuft nach sieben Tagen ab. Abmelden widerruft die aktuelle Sitzung. Für einen Passwortwechsel APP_PASSWORD ändern und neu deployen. Alte Deployments mit Zugriff auf die Datenbank ebenfalls sperren oder entfernen. Die Oberfläche und der Quelltext sind öffentlich. Die Daten sind nur mit gültiger Sitzung abrufbar. Datenbankzugriffe, Backups, Löschfristen und Auftragsverarbeitung vor der Nutzung mit echten Kundendaten prüfen.
+
+Alle Daten liegen in einem versionierten JSONB-Datensatz (maximal 3 MB). Geänderte Einträge werden nach kurzer Pause gesendet. Geöffnete Geräte fragen alle zehn Sekunden nach Änderungen, solange keine Eingabe aktiv ist. Vor Gerätewechsel auf „Synchronisiert“ warten. Bei Konflikten lokale Fassung sichern, Serverstand laden und fehlende Änderungen manuell nachtragen. Kein Offlinebetrieb. Sicherungen enthalten Klartext.
+
+## Entwicklung
+
+Node 22 oder 24 und PostgreSQL verwenden. Mit `npm ci` installieren. DATABASE_URL und APP_PASSWORD lokal als Umgebungsvariablen setzen, dann `node test/server.js` aufrufen und http://127.0.0.1:3041 öffnen. Für `npm test` die Variable TEST_DATABASE_URL auf eine separate lokale Datenbank namens aquise_test unter 127.0.0.1 setzen.
 
 ## Erste Woche
 
@@ -16,6 +29,3 @@ Statische Anwendung ohne externe Bibliotheken. Auf Vercel den Branch `main`, das
 
 Die App zeigt täglich ein Thema aus zwölf Angeboten. Wochenenden dienen der Vorbereitung. Die Tagesbilanz zählt nur manuell eingetragene Ergebnisse. Eine Wiedervorlage erscheint beim Öffnen des Tagesplans ab dem eingetragenen Datum. Die App verschickt keine Nachrichten und veröffentlicht keine Beiträge.
 
-## Datenschutz
-
-Nur auf einem geschützten Gerät einsetzen. Die Oberfläche ist bei öffentlichem Hosting für alle erreichbar. Kontakte, Notizen und Aufgaben bleiben in localStorage im jeweiligen Browserprofil unter der jeweiligen Adresse. Es gibt keine Anmeldung oder Synchronisierung. Vor einem Wechsel der Adresse oder des Geräts unter **Daten** exportieren und am Ziel importieren. Der Import ersetzt die vorhandenen Einträge. Sicherungen enthalten Klartext und gehören niemals ins Repository.

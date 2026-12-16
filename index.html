@@ -261,13 +261,85 @@
       }
     }
   </style>
-  <header><nav id="nav"></nav></header>
-  <main id="app"></main>
-  <footer>
-    Nur in diesem Browser gespeichert · Kein automatischer Versand ·
-    <button onclick="go(4)">Daten sichern</button> ·
-    <a href="https://peters-digital-factory.de/impressum.html">Impressum</a>
-  </footer>
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+    #gate {
+      max-width: 455px;
+      margin: 10vh auto;
+    }
+    #gate section {
+      padding: 32px;
+      border-top: 5px solid #5542d9;
+    }
+    #gate button {
+      width: 100%;
+      margin-top: 12px;
+    }
+    #syncBar {
+      max-width: 1130px;
+      margin: auto;
+      padding: 10px 24px;
+    }
+    #conflict,
+    #legacy {
+      background: #fff1cf;
+      padding: 12px;
+      text-align: center;
+    }
+    #notice {
+      margin-top: 12px;
+      color: #823d22;
+    }
+  </style>
+  <main id="gate">
+    <section>
+      <i>↗</i> Peters Digital Factory
+      <h1 style="margin-top: 24px">Akquise</h1>
+      <p>Persönlicher Arbeitsbereich</p>
+      <form id="login">
+        <input
+          type="text"
+          name="username"
+          value="Peter"
+          autocomplete="username"
+          hidden
+        /><label
+          >Passwort<input
+            type="password"
+            id="pass"
+            autocomplete="current-password"
+            required /></label
+        ><button class="primary" id="enter">Anmelden</button>
+      </form>
+      <div role="status" id="notice">Verbindung wird geprüft …</div>
+      <small>Keine öffentliche Registrierung</small>
+    </section>
+  </main>
+  <div id="workspace" hidden>
+    <div id="syncBar" class="row">
+      <small id="syncState" role="status"></small
+      ><button onclick="logout()">Abmelden</button>
+    </div>
+    <div hidden id="conflict">
+      Sichere deine Änderungen vor dem Neuladen und übertrage sie anschließend
+      manuell. <button onclick="backup()">Sicherung herunterladen</button
+      ><button onclick="location.reload()">Serverstand laden</button>
+    </div>
+    <div hidden id="legacy">
+      Frühere Browserdaten gefunden.
+      <button onclick="migrate()">In Datenbank übernehmen</button
+      ><button onclick="forget()">Lokale Kopie löschen</button>
+    </div>
+    <header><nav id="nav"></nav></header>
+    <main id="app"></main>
+    <footer>
+      Persönlicher Zugang · Kein automatischer Versand ·
+      <button onclick="go(4)">Daten sichern</button> ·
+      <a href="https://peters-digital-factory.de/impressum.html">Impressum</a>
+    </footer>
+  </div>
   <dialog id="modal"></dialog>
   <script>
     const $ = (id) => document.getElementById(id),
@@ -279,7 +351,7 @@
       today = () => new Date().toLocaleDateString("sv-SE"),
       key = "pdf-akquise1",
       tabs = ["Tagesplan", "Kontakte", "Social Media", "Akquise", "Daten"];
-    let db = JSON.parse(localStorage.getItem(key) || "null") || {
+    let db = {
         start: today(),
         contacts: [],
         days: {},
@@ -287,13 +359,6 @@
       date = today(),
       page = 0,
       channel = 0;
-    function save() {
-      try {
-        localStorage.setItem(key, JSON.stringify(db));
-      } catch {
-        alert("Speichern fehlgeschlagen. Bitte Daten exportieren.");
-      }
-    }
     function go(n) {
       page = n;
       render();
@@ -679,7 +744,7 @@ https://peters-digital-factory.de/impressum.html</p>
 <section><h2>Deine Website · zuerst umsetzen</h2><p>1. Verlinke aus jedem Beitrag direkt zur passenden Leistung. Die Startseite bietet viele Wege. Stelle deine zwei Reinigungsreferenzen und Zimmerplan weiter oben vor.</p><p>2. Teste eine eigene Einstiegsseite mit „Webseiten und Einsatzplanung für Reinigungsfirmen aus Nürnberg“ und einem Button „Meine Webseite prüfen lassen“. Zeige neben dem Button einen konkreten Beispielablauf.</p><p>3. Unterscheide die Modernisierung eines geeigneten Onepagers für 199 € netto einmalig vom Neubau mit 299 € Einrichtung und 24 × 50 € netto. Google-Profil ab 249 € netto Einrichtung separat anbieten. Bei Anwendungen zuerst einen Ablauf skizzieren.</p><p>4. Ergänze im Anfrageformular optional den gewünschten Kontaktweg und die Quelle. Verlinke aktive Profile neben TikTok. Prüfe jeden Sonntag, welcher Kanal Gespräche und Aufträge gebracht hat.</p><a href="https://peters-digital-factory.de/referenz.html">Referenzen öffnen ↗</a></section>`;
     }
     function data() {
-      return '<section><h2>Lokale Sicherung</h2><p>Einträge liegen nur in diesem Browserprofil unter dieser Adresse. Browserdaten löschen entfernt sie. Nutze ein geschütztes Gerät und bewahre die unverschlüsselte JSON-Datei sicher auf. Nur eigene Sicherungen importieren.</p><button class="primary" onclick="backup()">Sicherung herunterladen</button><h3>Wiederherstellen</h3><input type="file" accept=".json" onchange="restore(this.files[0])"></section>';
+      return '<section><h2>Lokale Sicherung</h2><p>Die Datenbank synchronisiert alle angemeldeten Geräte. Warte vor dem Schließen auf „Synchronisiert“. Nutze ein geschütztes Gerät und bewahre die unverschlüsselte JSON-Datei sicher auf. Nur eigene Sicherungen importieren.</p><button class="primary" onclick="backup()">Sicherung herunterladen</button><h3>Wiederherstellen</h3><input type="file" accept=".json" onchange="restore(this.files[0])"></section>';
     }
     function backup() {
       let a = document.createElement("a");
@@ -716,16 +781,20 @@ https://peters-digital-factory.de/impressum.html</p>
           )
         )
           throw Error();
-        if (confirm("Alle lokalen Einträge durch diese Sicherung ersetzen?")) {
+        if (
+          confirm(
+            "Alle Daten in der Datenbank auf allen Geräten durch diese Sicherung ersetzen?",
+          )
+        ) {
           db = x;
           save();
-          location.reload();
+          theme = index();
+          render();
         }
       } catch {
         alert("Ungültige Sicherung");
       }
     }
-    save();
-    render();
   </script>
+  <script src="/sync.js"></script>
 </html>

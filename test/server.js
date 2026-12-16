@@ -1,0 +1,24 @@
+import http from "node:http";
+import fs from "node:fs";
+import handler from "../api/sync.js";
+export function server() {
+  return http.createServer(async (req, res) => {
+    if (req.url === "/api/sync") {
+      let body = "";
+      for await (const part of req) body += part;
+      req.body = JSON.parse(body || "{}");
+      return handler(req, res);
+    }
+    if (!["/", "/sync.js"].includes(req.url)) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    res.setHeader(
+      "Content-Type",
+      req.url === "/" ? "text/html; charset=utf-8" : "application/javascript",
+    );
+    res.end(fs.readFileSync(req.url === "/" ? "index.html" : "sync.js"));
+  });
+}
+if (process.argv[1]?.endsWith("/server.js")) server().listen(3041, "127.0.0.1");
