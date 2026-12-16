@@ -59,19 +59,6 @@ let salesFilter = "Aktive Chancen",
   sourceChoice = "Alle Quellen",
   journalSearch = "",
   journalOnly = false;
-function duplicateOf(c, index) {
-  const name = (x) => (x || "").toLowerCase().replace(/[^\p{L}\d]/gu, "");
-  const phone = (x) =>
-    (x || "").replace(/\D/g, "").replace(/^(0049|49)0?/, "0");
-  const mail = (x) => (x || "").trim().toLowerCase();
-  return db.contacts.find(
-    (other, j) =>
-      index !== j &&
-      ((name(c.firma) && name(c.firma) === name(other.firma)) ||
-        (mail(c.email) && mail(c.email) === mail(other.email)) ||
-        (phone(c.phone).length >= 6 && phone(c.phone) === phone(other.phone))),
-  );
-}
 function dealInputs(c) {
   return `<details class="dealfields" ${c.expected || c.loss || c.origin ? "open" : ""}><summary>Verkaufschance & Herkunft</summary>
  <div class="grid">${field("origin", "Wie kam der Kontakt zustande?", c.origin, origins)}${field("expected", "Entscheidung erwartet am", c.expected, "date")}${field("decision", "Wer entscheidet?", c.decision)}${field("loss", "Absagegrund bei „Beendet“", c.loss, reasons)}</div></details>`;

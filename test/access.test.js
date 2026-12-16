@@ -40,12 +40,14 @@ test("Nur Testdatenbank auf localhost verwenden", async (t) => {
   const { revision } = await (await call("read")).json();
   const payload = {
     days: {},
+    blacklist: [],
     start: "2026-01-01",
     contacts: [{ firma: "Demo" }],
   };
+  assert.equal((await call("write", { revision, payload })).status, 409);
   const responses = await Promise.all([
-    call("write", { revision, payload }),
-    call("write", { revision, payload }),
+    call("write", { revision, payload, protectionVersion: 1 }),
+    call("write", { revision, payload, protectionVersion: 1 }),
   ]);
   assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
   assert.deepEqual((await (await call("read")).json()).payload, payload);

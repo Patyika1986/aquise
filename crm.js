@@ -28,7 +28,7 @@ const closed = (c) => ["Beendet", "Kontaktsperre"].includes(c.phase);
 const pretty = (d) => (d ? d.split("-").reverse().join(".") : "");
 const clockNow = () => new Date().toTimeString().slice(0, 5);
 const when = (c) => (c.due || "9999-12-31") + (c.time || "24:00");
-const pending = (c) => !!c.due && !closed(c);
+const pending = (c) => !!c.due && !closed(c) && !duplicateSet.has(c);
 const late = (c) =>
   c.due < date ||
   (date === today() && c.due === date && c.time && c.time < clockNow());
@@ -95,21 +95,24 @@ function agenda() {
    .join("")}</div>
  <div class="entries">${due.map((c) => entry(c, true)).join("") || '<p class="empty">Keine Termine in dieser Ansicht.</p>'}</div>
  ${due.length ? '<small style="margin-top:12px">Kalender ↓ speichert eine einmalige Kopie (.ics). Verschiebungen später im Kalender separat ändern.</small>' : ""}
- ${scope === "Offen" && groups.Danach.length ? `<button style="margin-top:12px" onclick="scope='Danach';render()">Danach · ${esc(pretty(groups.Danach[0].due))} · ${esc(groups.Danach[0].firma)} →</button>` : ""}${attention()}</section>`;
+ ${scope === "Offen" && groups.Danach.length ? `<button style="margin-top:12px" onclick="scope='Danach';render()">Danach · ${esc(pretty(groups.Danach[0].due))} · ${esc(groups.Danach[0].firma)} →</button>` : ""}${duplicateSet.size ? `<button onclick="trashView='dupes';go(1)">Dubletten prüfen · ${duplicateSet.size} Einträge pausiert</button>` : ""}${attention()}</section>`;
 }
 function entry(c, scheduled = false) {
   const i = db.contacts.indexOf(c),
     locked = c.phase === "Kontaktsperre";
-  const tel = (c.phone || "").replace(/[^+0-9]/g, "");
-  const phoneAllowed =
-    !closed(c) && ["Beides", "Rückruf"].includes(c.permit) && tel.length >= 5;
+  const twin = duplicateSet.has(c) && duplicateOf(c, i);
+  const last = recentTouch(c);
+  const phoneAllowed = callable(c);
   return `<div class="entry">${scheduled ? `<div class="slot ${late(c) ? "late" : ""}">${esc(pretty(c.due))} <time>${esc(c.time || "Ganztägig")}</time><small>${esc(c.kind || kinds[0])}</small></div>` : ""}
  <button class="info" onclick="edit(${i})"><strong>${esc(c.firma)}</strong> <span class="badge ${locked ? "stop" : c.phase === "Gewonnen" ? "ok" : ""}">${esc(c.phase)}</span> ${c.priority === "Hoch" ? '<span class="badge hot">Hohe Priorität</span>' : ""}
  <small>${esc([c.person, c.phone, c.topic].filter(Boolean).join(" · "))}</small>
  ${c.result ? `<small>Letzter Anruf · ${esc(pretty(c.called))} · ${esc(c.result)}</small>` : ""}
+ ${twin ? `<small class="late">Dublettenverdacht · ${esc(twin.firma)} · ${esc(matches(c, twin))}</small>` : ""}
+ ${last ? `<small class="${last === today() ? "late" : ""}">Letzter Kontakt oder Versuch · ${esc(pretty(last))}${last === today() ? " · Heute bereits erfasst" : ""}</small>` : ""}
  ${noteLine(c)}<small>${esc(scheduled ? c.next : pending(c) ? appointment(c) : c.next)}</small></button>
- <div class="tools"><button class="on" onclick="activity(${i})">Notiz / Ergebnis</button>${phoneAllowed ? `<a href="tel:${tel}">Anrufen</a>` : ""}
- ${!locked ? `<button class="on" onclick="logCall(${i})">Anruf erfassen</button>` : ""}
+ <div class="tools"><button class="on" onclick="activity(${i})">Notiz / Ergebnis</button>${phoneAllowed ? `<button onclick="dial(${i})">Anrufen</button>` : ""}
+ ${!locked ? `<button class="danger" onclick="stopContact(${i})">Sperren</button>` : ""}
+ ${!locked && !twin ? `<button class="on" onclick="logCall(${i})">Anruf erfassen</button>` : ""}
  ${scheduled ? `<button onclick="edit(${i},true)">Verschieben</button><button title="Kalenderkopie herunterladen" onclick="calendar(${i})">Kalender ↓</button><button onclick="finish(${i})">Erledigt</button>` : `<button onclick="edit(${i})">Bearbeiten</button><button class="danger" onclick="removeContact(${i})">Löschen</button>`}</div></div>`;
 }
 function finish(i) {
@@ -148,12 +151,16 @@ function recover(i, purge = false) {
   if (
     purge &&
     !confirm(
-      c.firma +
+      (c.phase === STOP ? "Sperrliste bleibt erhalten. " : "") +
+        c.firma +
         " und den gesamten Verlauf endgültig löschen? Das lässt sich in der App nicht rückgängig machen.",
     )
   )
     return;
   if (!purge) {
+    const other = duplicateOf(c, -1);
+    if (other) return alert("Bereits vorhanden · " + other.firma);
+
     delete c.removed;
     db.contacts.push(c);
   }
@@ -167,11 +174,13 @@ function pipeline() {
 }
 function contacts() {
   const trash = db.trash || [];
-  return `<section><div class="row"><div class="tools"><button class="${!trashView ? "on" : ""}" onclick="trashView=false;render()">Kontakte · ${db.contacts.length}</button><button class="${trashView ? "on" : ""}" onclick="trashView=true;render()">Papierkorb · ${trash.length}</button></div><button class="primary" onclick="edit()">＋ Kontakt anlegen</button></div>
+  return `<section><div class="row"><div class="tools"><button class="${!trashView ? "on" : ""}" onclick="trashView=false;render()">Kontakte · ${db.contacts.length}</button><button class="${trashView === true ? "on" : ""}" onclick="trashView=true;render()">Papierkorb · ${trash.length}</button></div><button class="primary" onclick="edit()">＋ Kontakt anlegen</button></div>
+ ${protectionPanel()}
  ${trashView ? "" : `<div class="tools" style="margin:15px 0"><input type="search" id="q" value="${esc(searchTerm)}" oninput="searchTerm=this.value;renderContacts()" placeholder="Firma, Thema oder Notiz"><select id="filter" aria-label="Phase" onchange="phaseFilter=this.value;renderContacts()">${options(["Alle Phasen", ...phases], phaseFilter)}</select><select id="result" aria-label="Anrufstatus" onchange="resultFilter=this.value;renderContacts()">${options(["Alle Anrufstatus", "Noch nicht angerufen", ...outcomes], resultFilter)}</select><select id="activityFilter" aria-label="Letztes Ergebnis" onchange="outcomeFilter=this.value;renderContacts()">${options(["Alle Ergebnisse", ...results.slice(1)], outcomeFilter)}</select><select id="prio" aria-label="Priorität" onchange="priorityFilter=this.value;renderContacts()">${options(["Alle Prioritäten", ...priorities], priorityFilter)}</select><button onclick="searchTerm=phaseFilter=resultFilter=priorityFilter=outcomeFilter='';render()">Filter löschen</button></div>`}
  ${trashView ? "" : pipeline()}<div id="list" class="entries"></div></section>`;
 }
 function renderContacts() {
+  if (typeof trashView === "string") return renderProtection();
   if (trashView) {
     $("list").innerHTML =
       (db.trash || [])
@@ -291,32 +300,15 @@ function edit(i = -1, focus = false) {
         (!x.proof || x.permit !== c.permit)
       )
         return alert("Bitte Freigabe mit Datum dokumentieren.");
-      if (
-        c.phase === "Kontaktsperre" &&
-        x.phase !== c.phase &&
-        !confirm(
-          "Kontaktsperre wirklich aufheben? Nur bei dokumentierter neuer Freigabe.",
-        )
-      )
-        return;
-      if (
-        i < 0 ||
-        ["firma", "email", "phone"].some(
-          (key) => (x[key] || "") !== (c[key] || ""),
-        )
-      ) {
-        const duplicate = duplicateOf(x, i);
-        if (
-          duplicate &&
-          !confirm(
-            "Möglicher Doppelkontakt mit " +
-              duplicate.firma +
-              " (" +
-              duplicate.phase +
-              "). Sind es wirklich unterschiedliche Kontakte?",
-          )
-        )
-          return;
+      if (!keysOf({ firma: x.firma }).length)
+        return alert("Bitte eine gültige Firma angeben.");
+      if (c.phase === STOP && (x.phase !== STOP || !sameIdentity(x, c)))
+        return alert(
+          "Bitte die Sperre ausschließlich über die Sperrliste verwalten.",
+        );
+      if (i < 0 || !sameIdentity(c, x)) {
+        const warning = collision(x, i);
+        if (warning) return alert(warning);
       }
       trackPhase(x, c);
       if ((c.due || x.due) && appointment(x) !== appointment(c))
@@ -337,6 +329,31 @@ function edit(i = -1, focus = false) {
       commit();
     },
   );
+  const form = $("modal").querySelector("form");
+  const hint = document.createElement("p");
+  hint.className = "late";
+  hint.setAttribute("role", "status");
+  form.querySelector(".grid").after(hint);
+  form.oninput = () => {
+    const draft = Object.fromEntries(new FormData(form));
+    hint.textContent = collision(draft, i);
+  };
+  if (c.phase === STOP) {
+    hint.textContent =
+      "Kontaktsperre aktiv. Verwaltung unter Kontakte → Sperrliste.";
+    for (const key of [
+      "firma",
+      "phone",
+      "email",
+      "phase",
+      "permit",
+      "due",
+      "kind",
+      "time",
+      "next",
+    ])
+      form.elements[key].disabled = true;
+  }
   const value = $("modal").querySelector("[name=value]");
   value.min = 0;
   value.step = "0.01";
@@ -438,10 +455,11 @@ async function copyScript(b) {
 }
 function logCall(i) {
   const c = (editingContact = db.contacts[i]);
-  if (c.phase === "Kontaktsperre") return;
+  if (c.phase === STOP || duplicateSet.has(c)) return;
   dialogForm(
     c.firma,
     `<p>${esc([c.person, c.phone, c.topic].filter(Boolean).join(" · "))}</p>
+ ${recentTouch(c) === today() ? '<p class="late">Heute bereits Kontakt oder Wählversuch erfasst. Vor einem weiteren Anruf den Verlauf prüfen.</p>' : ""}
  <span class="badge ${c.permit === "Keine Freigabe" ? "hot" : "ok"}">${esc(c.permit || "Keine Freigabe")}</span>
  ${c.due ? `<p>Geplant · ${esc(appointment(c))}</p>` : ""}
  <details><summary>Gesprächsskript öffnen</summary>${playbook(c)}</details>

@@ -536,6 +536,7 @@
         .join("");
     }
     function render() {
+      duplicateSet=duplicates();
       $("nav").innerHTML =
         "<strong><i>↗</i>Peters Digital Factory</strong>" +
         [0, 1, 5, 2, 3, 4]
@@ -689,6 +690,7 @@ https://peters-digital-factory.de/impressum.html</p>
           !/^\d{4}-\d\d-\d\d$/.test(x.start) ||
           !Number.isFinite(Date.parse(x.start)) ||
           !Array.isArray(x.contacts) ||
+          (x.blacklist!==undefined && (!Array.isArray(x.blacklist)||!x.blacklist.every(o=>o && ["id","firma","day","reason","phone","email"].every(k=>typeof o[k]==="string") && keysOf(o).length))) ||
           (x.trash !== undefined &&
             (!Array.isArray(x.trash) ||
               !x.trash.every(
@@ -717,9 +719,10 @@ https://peters-digital-factory.de/impressum.html</p>
           throw Error();
         if (
           confirm(
-            "Alle Daten in der Datenbank auf allen Geräten durch diese Sicherung ersetzen?",
+            "Alle Daten in der Datenbank auf allen Geräten durch diese Sicherung ersetzen? Bestehende Sperren bleiben erhalten. Sperren aus der Sicherung kommen hinzu.",
           )
         ) {
+          reconcile(x,db.blacklist);
           db = x;
           save();
           theme = index();
@@ -732,5 +735,6 @@ https://peters-digital-factory.de/impressum.html</p>
   </script>
   <script src="/crm.js"></script>
   <script src="/vertrieb.js"></script>
+  <script src="/schutz.js"></script>
   <script src="/sync.js"></script>
 </html>

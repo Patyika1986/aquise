@@ -123,6 +123,9 @@ export default async function handler(req, res) {
       !/^\d{4}-\d\d-\d\d$/.test(payload.start)
     )
       return send(400);
+    // Older tabs cannot preserve independent suppression records on delete/restore.
+    if (req.body.protectionVersion !== 1 || !Array.isArray(payload.blacklist))
+      return send(409);
     const json = JSON.stringify(payload);
     if (Buffer.byteLength(json) > 3000000) return send(413);
     const updated = await db.query(

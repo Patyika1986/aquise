@@ -10,9 +10,14 @@ export function server() {
       return handler(req, res);
     }
     if (
-      !["/", "/sync.js", "/crm.js", "/crm.css", "/vertrieb.js"].includes(
-        req.url,
-      )
+      ![
+        "/",
+        "/sync.js",
+        "/crm.js",
+        "/crm.css",
+        "/vertrieb.js",
+        "/schutz.js",
+      ].includes(req.url)
     ) {
       res.writeHead(404);
       res.end();

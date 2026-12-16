@@ -9,7 +9,7 @@ async function api(action, extra = {}) {
   const response = await fetch("/api/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Aquise": "1" },
-    body: JSON.stringify({ action, ...extra }),
+    body: JSON.stringify({ action, protectionVersion: 1, ...extra }),
     signal: AbortSignal.timeout(12000),
   });
   const result = await response.json();
@@ -48,6 +48,7 @@ function failure(e) {
   else $("notice").textContent = msg;
 }
 function save() {
+  reconcile(db);
   dirty = true;
   clearTimeout(timer);
   if (blocked) return;
@@ -90,6 +91,7 @@ async function refresh() {
       if (!dirty) {
         revision = result.revision;
         db = result.payload || { start: today(), contacts: [], days: {} };
+        reconcile(db);
         theme = index();
         render();
       }
