@@ -77,7 +77,7 @@ function commit() {
   render();
 }
 function agenda() {
-  const events = db.contacts.filter(pending).sort(byTime);
+  const events = openEvents(db).sort(byTime);
   const groups = {
     Offen: events.filter((c) => c.due <= date),
     Überfällig: events.filter(late),
@@ -93,7 +93,7 @@ function agenda() {
        `<button class="${scope === k ? "on" : ""}" onclick="scope='${k}';render()">${k}<b class="${k === "Überfällig" && a.length ? "late" : ""}">${a.length}</b></button>`,
    )
    .join("")}</div>
- <div class="entries">${due.map((c) => entry(c, true)).join("") || '<p class="empty">Keine Termine in dieser Ansicht.</p>'}</div>
+ <div class="entries">${due.map((t) => (t.j < 0 ? entry(db.contacts[t.i], true) : extraEntry(t))).join("") || '<p class="empty">Keine Termine in dieser Ansicht.</p>'}</div>
  ${due.length ? '<small style="margin-top:12px">Kalender ↓ speichert eine einmalige Kopie (.ics). Verschiebungen später im Kalender separat ändern.</small>' : ""}
  ${scope === "Offen" && groups.Danach.length ? `<button style="margin-top:12px" onclick="scope='Danach';render()">Danach · ${esc(pretty(groups.Danach[0].due))} · ${esc(groups.Danach[0].firma)} →</button>` : ""}${duplicateSet.size ? `<button onclick="trashView='dupes';go(1)">Dubletten prüfen · ${duplicateSet.size} Einträge pausiert</button>` : ""}${attention()}</section>`;
 }
@@ -110,7 +110,7 @@ function entry(c, scheduled = false) {
  ${twin ? `<small class="late">Dublettenverdacht · ${esc(twin.firma)} · ${esc(matches(c, twin))}</small>` : ""}
  ${last ? `<small class="${last === today() ? "late" : ""}">Letzter Kontakt oder Versuch · ${esc(pretty(last))}${last === today() ? " · Heute bereits erfasst" : ""}</small>` : ""}
  ${noteLine(c)}<small>${esc(scheduled ? c.next : pending(c) ? appointment(c) : c.next)}</small></button>
- <div class="tools"><button class="on" onclick="activity(${i})">Notiz / Ergebnis</button>${phoneAllowed ? `<button onclick="dial(${i})">Anrufen</button>` : ""}
+ <div class="tools"><button onclick="fileView(${i})">Akte · ${Number(!!c.due) + items(c, "tasks").length} Termine</button><button class="on" onclick="activity(${i})">Notiz / Ergebnis</button>${phoneAllowed ? `<button onclick="dial(${i})">Anrufen</button>` : ""}
  ${!locked ? `<button class="danger" onclick="stopContact(${i})">Sperren</button>` : ""}
  ${!locked && !twin ? `<button class="on" onclick="logCall(${i})">Anruf erfassen</button>` : ""}
  ${scheduled ? `<button onclick="edit(${i},true)">Verschieben</button><button title="Kalenderkopie herunterladen" onclick="calendar(${i})">Kalender ↓</button><button onclick="finish(${i})">Erledigt</button>` : `<button onclick="edit(${i})">Bearbeiten</button><button class="danger" onclick="removeContact(${i})">Löschen</button>`}</div></div>`;
@@ -153,7 +153,7 @@ function recover(i, purge = false) {
     !confirm(
       (c.phase === STOP ? "Sperrliste bleibt erhalten. " : "") +
         c.firma +
-        " und den gesamten Verlauf endgültig löschen? Das lässt sich in der App nicht rückgängig machen.",
+        " inklusive Dokumenten, Angeboten, Verträgen und Verlauf endgültig löschen? Das lässt sich in der App nicht rückgängig machen.",
     )
   )
     return;
@@ -221,7 +221,7 @@ function field(name, title, v = "", type = "text") {
   return `<label>${title}${Array.isArray(type) ? `<select name="${name}">${options(type, v)}</select>` : `<input type="${type}" name="${name}" value="${esc(v)}" ${name === "firma" ? "required" : ""}>`}</label>`;
 }
 function schedule(c) {
-  return `<fieldset id="schedule"><legend>Nächster Termin</legend><div class="grid">${field("kind", "Art", c.kind, kinds)}${field("next", "Nächster Schritt", c.next)}${field("due", "Datum", c.due, "date")}${field("time", "Uhrzeit", c.time, "time")}</div><div class="tools">${[0, 1, 3, 7].map((n, i) => `<button type="button" onclick="setDue(this.form,${n})">${["Heute", "Morgen", "In 3 Tagen", "In 1 Woche"][i]}</button>`).join("")}<button type="button" onclick="this.form.elements.due.value=this.form.elements.time.value='';this.form.elements.kind.selectedIndex=0">Datum entfernen</button></div><small>Ohne Uhrzeit erscheint der Termin ganztägig. Pro Kontakt ist ein nächster Termin möglich.</small></fieldset>`;
+  return `<fieldset id="schedule"><legend>Nächster Termin</legend><div class="grid">${field("kind", "Art", c.kind, kinds)}${field("next", "Nächster Schritt", c.next)}${field("due", "Datum", c.due, "date")}${field("time", "Uhrzeit", c.time, "time")}</div><div class="tools">${[0, 1, 3, 7].map((n, i) => `<button type="button" onclick="setDue(this.form,${n})">${["Heute", "Morgen", "In 3 Tagen", "In 1 Woche"][i]}</button>`).join("")}<button type="button" onclick="this.form.elements.due.value=this.form.elements.time.value='';this.form.elements.kind.selectedIndex=0">Datum entfernen</button></div><small>Ohne Uhrzeit erscheint der Termin ganztägig. Weitere Termine unter Akte hinzufügen.</small></fieldset>`;
 }
 function setDue(f, n) {
   const d = new Date();
@@ -270,7 +270,7 @@ function validate(c) {
   return true;
 }
 let editingContact;
-function edit(i = -1, focus = false) {
+function edit(i = -1, focus = false, requestId = "") {
   const c = (editingContact = db.contacts[i] || { topic: themes[index()][1] });
   dialogForm(
     i < 0 ? "Kontakt anlegen" : c.firma,
@@ -279,6 +279,7 @@ function edit(i = -1, focus = false) {
  ${historyView(c)}${i < 0 ? "" : `<button class="danger" type="button" onclick="removeContact(${i})">Kontakt löschen</button>`}`,
     (fields) => {
       const x = { ...c, ...fields };
+      if (requestId) x.requestId = requestId;
       if (
         c.kind === "Rückruf" &&
         (!x.due || x.kind !== "Rückruf") &&
@@ -580,8 +581,11 @@ setInterval(() => {
 }, 30000);
 
 // A local calendar copy. Only company and appointment type are exported.
-function calendar(i) {
-  const c = db.contacts[i];
+function calendar(i, j = -1) {
+  const c =
+    j < 0
+      ? db.contacts[i]
+      : { ...db.contacts[i], ...items(db.contacts[i], "tasks")[j] };
   if (
     !pending(c) ||
     !/^\d{4}-\d\d-\d\d$/.test(c.due) ||

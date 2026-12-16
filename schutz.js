@@ -1,31 +1,6 @@
 // The same normalized keys drive entry checks, the review list and suppression.
 const STOP = "Kontaktsperre";
-function keysOf(c) {
-  const raw = (c.firma || "")
-    .toLowerCase()
-    .replaceAll("ä", "ae")
-    .replaceAll("ö", "oe")
-    .replaceAll("ü", "ue")
-    .replaceAll("ß", "ss")
-    .replaceAll("&", "und")
-    .trim();
-  const full = raw.replace(/[^\p{L}\d]/gu, "");
-  const base = raw
-    .replace(/\s+(ag|kg|ug|e\.?\s*k\.?)$/, "")
-    .replace(/[^\p{L}\d]/gu, "");
-  const short = base.replace(
-    /(?:gmbhundcokg|gmbhcokg|gmbh|ughaftungsbeschraenkt|gbr|ohg)$/,
-    "",
-  );
-  const name = short.length >= 2 ? short : full;
-  const phone = (c.phone || "").replace(/\D/g, "").replace(/^(0049|49)0?/, "0");
-  const email = (c.email || "").trim().toLowerCase();
-  return [
-    name && "Firma:" + name,
-    phone.length >= 5 && "Telefon:" + phone,
-    email && "E-Mail:" + email,
-  ].filter(Boolean);
-}
+const keysOf = globalThis.crmKeys;
 function matches(c, other) {
   const a = keysOf(c);
   return keysOf(other)
@@ -55,6 +30,15 @@ function reconcile(data, prior = []) {
     if (!list.some((o) => o.id === item.id && sameIdentity(item, o)))
       list.push(item);
   const contacts = [...data.contacts, ...(data.trash || [])];
+  for (const c of contacts) {
+    c.cid ||= crypto.randomUUID();
+    if (closed(c)) c.tasks = "[]";
+    if (!closed(c) && !c.due && items(c, "tasks").length) {
+      const a = items(c, "tasks").sort(byTime);
+      const { kind, due, time, next } = a.shift();
+      Object.assign(c, { kind, due, time, next, tasks: JSON.stringify(a) });
+    }
+  }
   const known = new Set(list.flatMap(keysOf));
   const seen = new Set(list.map(identity));
   // Include legacy stops, then follow linked variants even if records appear in reverse order.
@@ -81,6 +65,7 @@ function reconcile(data, prior = []) {
       }
       if (c.phase !== STOP)
         record(c, "Kontaktsperre durch übereinstimmende Kontaktdaten");
+      c.tasks = "[]";
       c.phase = STOP;
       c.permit = "Keine Freigabe";
       c.proof = "";

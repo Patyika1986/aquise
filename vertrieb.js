@@ -300,7 +300,7 @@ function sales() {
     const r = c.loss || reasons[0];
     tally.set(r, (tally.get(r) || 0) + 1);
   }
-  return `<section class="sales"><div class="row"><h2>Verkaufschancen</h2><select aria-label="Herkunft" onchange="sourceChoice=this.value;render()">${options(["Alle Quellen", ...origins], sourceChoice)}</select></div>
+  return `${board(contacts)}${report()}<section class="sales"><div class="row"><h2>Verkaufschancen</h2><select aria-label="Herkunft" onchange="sourceChoice=this.value;render()">${options(["Alle Quellen", ...origins], sourceChoice)}</select></div>
  <p>Aktueller Stand · Eine Chance je Kontakt. Werte netto, fehlende Beträge zählen als 0 €. „Aktiv“ umfasst Anfrage, Gespräch und Angebot.</p>
  <div class="deals">${summary}</div>
  <p><b>Abschlussquote ${fraction}</b> · ${won.length} gewonnen von ${won.length + lost.length} gewonnenen und beendeten Kontakten. Kontaktsperren bleiben außen vor.</p>

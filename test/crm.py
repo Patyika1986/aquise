@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         t.fill('#pass',os.environ['APP_PASSWORD'])
         t.click('#enter')
         t.wait_for_selector('text=Synchronisiert')
-        for n in range(6):
+        for n in range(8):
             t.locator('nav button').nth(n).click()
             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'), n
         t.locator('nav button').first.click()

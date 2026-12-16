@@ -9,11 +9,12 @@ async function api(action, extra = {}) {
   const response = await fetch("/api/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Aquise": "1" },
-    body: JSON.stringify({ action, protectionVersion: 1, ...extra }),
+    body: JSON.stringify({ action, protectionVersion: 2, ...extra }),
     signal: AbortSignal.timeout(12000),
   });
   const result = await response.json();
-  if (!response.ok) throw { code: response.status, setup: result.setup, issues: result.issues };
+  if (!response.ok)
+    throw { code: response.status, setup: result.setup, issues: result.issues };
   return result;
 }
 function lock(message) {
@@ -37,7 +38,8 @@ function failure(e) {
     return;
   }
   const msg = e.setup
-    ? (e.issues?.join(" ") || "Einrichtung unvollständig.") + " Bitte in Vercel für Production prüfen und neu bereitstellen."
+    ? (e.issues?.join(" ") || "Einrichtung unvollständig.") +
+      " Bitte in Vercel für Production prüfen und neu bereitstellen."
     : e.code === 429
       ? "Zu viele Versuche. Bitte nach 15 Minuten erneut versuchen."
       : "Verbindung fehlgeschlagen. Datenbank und Internet prüfen.";
@@ -71,6 +73,7 @@ async function flush() {
   } finally {
     busy = false;
     if (ok && dirty) save();
+    else if (ok && page === 7) loadInbox();
   }
 }
 function editing() {
@@ -87,11 +90,22 @@ async function refresh() {
   try {
     const result = await api("read");
     if (active && (dirty || editing())) return;
+    if (
+      active &&
+      result.revision === revision &&
+      (page === 0 || page === 7) &&
+      !document.querySelector("#preview input")
+    )
+      loadInbox();
     if (!active || result.revision !== revision) {
       if (!dirty) {
         revision = result.revision;
         db = result.payload || { start: today(), contacts: [], days: {} };
+        const upgrade = [...db.contacts, ...(db.trash || [])].some(
+          (c) => !c.cid,
+        );
         reconcile(db);
+        if (upgrade) save();
         theme = index();
         render();
       }

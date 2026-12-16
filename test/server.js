@@ -1,13 +1,16 @@
 import http from "node:http";
 import fs from "node:fs";
+import inbox from "../api/inbox.js";
+import calendar from "../api/calendar.js";
 import handler from "../api/sync.js";
 export function server() {
   return http.createServer(async (req, res) => {
-    if (req.url === "/api/sync") {
+    if (req.url.startsWith("/api/calendar?")) return calendar(req, res);
+    if (req.url === "/api/sync" || req.url === "/api/inbox") {
       let body = "";
       for await (const part of req) body += part;
       req.body = JSON.parse(body || "{}");
-      return handler(req, res);
+      return req.url === "/api/inbox" ? inbox(req, res) : handler(req, res);
     }
     if (
       ![
@@ -17,6 +20,12 @@ export function server() {
         "/crm.css",
         "/vertrieb.js",
         "/schutz.js",
+        "/shared.js",
+        "/office.js",
+        "/workflow.js",
+        "/tools.js",
+        "/csv.js",
+        "/sw.js",
       ].includes(req.url)
     ) {
       res.writeHead(404);

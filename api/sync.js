@@ -1,8 +1,9 @@
+import { schema, extra } from "../lib/extras.js";
 import { Pool } from "pg";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 let pool, init;
 const hash = (x) => createHash("sha256").update(x).digest("hex");
-async function database() {
+export async function database() {
   pool ??= new Pool({
     connectionString: process.env.DATABASE_URL,
     max: 3,
@@ -11,7 +12,8 @@ async function database() {
   });
   init ??= pool
     .query(
-      `CREATE TABLE IF NOT EXISTS aquise_state (id int primary key, revision int not null, payload jsonb);
+      `${schema}
+CREATE TABLE IF NOT EXISTS aquise_state (id int primary key, revision int not null, payload jsonb);
  CREATE TABLE IF NOT EXISTS aquise_sessions (token text primary key, expires timestamptz not null);
  CREATE TABLE IF NOT EXISTS aquise_limits (client text primary key, attempts int not null, expires timestamptz not null);
  INSERT INTO aquise_state VALUES(1,0,null) ON CONFLICT DO NOTHING`,
@@ -35,7 +37,8 @@ export default async function handler(req, res) {
   const issues = [];
   if (!process.env.DATABASE_URL) issues.push("DATABASE_URL fehlt.");
   if (!password) issues.push("APP_PASSWORD fehlt.");
-  else if (password.length < 16) issues.push("APP_PASSWORD muss mindestens 16 Zeichen lang sein.");
+  else if (password.length < 16)
+    issues.push("APP_PASSWORD muss mindestens 16 Zeichen lang sein.");
   if (issues.length) return send(503, { setup: true, issues });
   if (
     req.method !== "POST" ||
@@ -114,8 +117,8 @@ export default async function handler(req, res) {
         (await db.query("SELECT revision,payload FROM aquise_state WHERE id=1"))
           .rows[0],
       );
+    if (action !== "write") return await extra(db, req.body, send);
     if (
-      action !== "write" ||
       !Number.isInteger(revision) ||
       !Array.isArray(payload?.contacts) ||
       !payload.days ||
@@ -124,12 +127,15 @@ export default async function handler(req, res) {
     )
       return send(400);
     // Older tabs cannot preserve independent suppression records on delete/restore.
-    if (req.body.protectionVersion !== 1 || !Array.isArray(payload.blacklist))
+    if (req.body.protectionVersion !== 2 || !Array.isArray(payload.blacklist))
       return send(409);
     const json = JSON.stringify(payload);
     if (Buffer.byteLength(json) > 3000000) return send(413);
     const updated = await db.query(
-      "UPDATE aquise_state SET payload=$1,revision=revision+1 WHERE id=1 AND revision=$2 RETURNING revision",
+      `WITH saved AS (UPDATE aquise_state SET payload=$1,revision=revision+1 WHERE id=1 AND revision=$2 RETURNING revision,payload),
+ accepted AS (DELETE FROM crm_inbox d USING saved WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(saved.payload->'contacts') c WHERE c->>'requestId'=d.id)),
+ purged AS (DELETE FROM crm_docs d USING saved WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements((saved.payload->'contacts')||coalesce(saved.payload->'trash','[]'::jsonb)) c WHERE c->>'cid'=d.cid))
+ SELECT revision FROM saved`,
       [json, revision],
     );
     return updated.rowCount ? send(200, updated.rows[0]) : send(409);
