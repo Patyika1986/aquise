@@ -1,0 +1,83 @@
+"""Run against the isolated local CRM test server on port 3049."""
+import os
+import uuid
+from playwright.sync_api import sync_playwright
+
+company = 'Musterhotel ' + uuid.uuid4().hex[:6]
+errors = []
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    a = browser.new_page(viewport={'width': 1360, 'height': 950})
+    b = browser.new_page(viewport={'width': 390, 'height': 844})
+    def sync():
+        a.wait_for_selector('text=Synchronisiert')
+        b.evaluate('refresh()')
+    for t in (a,b):
+        t.on('pageerror', lambda e: errors.append(str(e)))
+        t.on('dialog', lambda d: d.accept() if d.type == 'confirm' else (errors.append(d.message), d.dismiss()))
+        t.set_default_timeout(3000)
+        t.goto('http://127.0.0.1:3049')
+        t.wait_for_selector('text=Bitte melde dich erneut an.')
+        t.fill('#pass',os.environ['APP_PASSWORD'])
+        t.click('#enter')
+        t.wait_for_selector('text=Synchronisiert')
+        for n in range(5):
+            t.locator('nav button').nth(n).click()
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'), n
+        t.locator('nav button').first.click()
+    a.click('text=Kontakt anlegen')
+    a.fill('[name=firma]',company)
+    a.fill('[name=phone]','0911 123')
+    a.fill('[name=notes]','Gesprächsfrage: Wie planen Sie?')
+    a.click('button:text-is("Speichern")')
+    a.click('nav >> text=Kontakte')
+    a.fill('#q',company)
+    a.click('text=Anruf erfassen')
+    a.click('text=Gesprächsskript öffnen')
+    assert 'Wie planen Sie?' in a.inner_text('#speech')
+    a.select_option('#scriptChoice',index=4)
+    assert 'Rezeption' in a.inner_text('#speech')
+    a.select_option('[name=outcome]',label='Rückruf vereinbart')
+    a.click('button:text-is("Morgen")')
+    a.fill('[name=time]','11:30')
+    a.fill('[name=memo]','Bitte Demo vorbereiten')
+    a.click('text=Anruf speichern')
+    sync()
+    b.click('[aria-label=Folgetag]')
+    b.wait_for_selector('.agenda .entry')
+    assert company in b.inner_text('.agenda') and '11:30' in b.inner_text('.agenda')
+    assert b.get_attribute('.entry a','href')=='tel:0911123'
+    with b.expect_download() as download:
+        b.click("text=Kalender ↓")
+    assert "T113000" in download.value.path().read_text()
+    assert b.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    b.click('text=Verschieben')
+    assert 'Bitte Demo vorbereiten' in b.inner_text('dialog')
+    b.fill('[name=time]','15:00')
+    b.click('button:text-is("Speichern")')
+    b.wait_for_selector('text=Synchronisiert')
+    a.reload()
+    a.wait_for_selector('text=Synchronisiert')
+    a.click('[aria-label=Folgetag]')
+    assert '15:00' in a.inner_text('.agenda')
+    a.click('button:text-is("Erledigt")')
+    assert not a.locator('.agenda .entry').count()
+    a.click('nav >> text=Kontakte')
+    a.select_option('#result',label='Rückruf vereinbart')
+    a.fill('#q',company)
+    a.click('button:text-is("Löschen")')
+    a.click('text=Papierkorb')
+    a.click('text=Wiederherstellen')
+    a.click('button:text-is("Kontakte · 1")')
+    a.click('text=Anruf erfassen')
+    a.select_option('[name=outcome]',label='Kontaktsperre')
+    a.click('text=Anruf speichern')
+    a.click('text=Filter löschen')
+    assert not a.locator('.entry a').count()
+    a.click('button:text-is("Löschen")')
+    a.click('text=Papierkorb')
+    a.click('text=Endgültig löschen')
+    sync()
+    assert company not in b.inner_text('.agenda')
+    assert not errors, errors
+    print('CRM OK')

@@ -9,16 +9,20 @@ export function server() {
       req.body = JSON.parse(body || "{}");
       return handler(req, res);
     }
-    if (!["/", "/sync.js"].includes(req.url)) {
+    if (!["/", "/sync.js", "/crm.js", "/crm.css"].includes(req.url)) {
       res.writeHead(404);
       res.end();
       return;
     }
     res.setHeader(
       "Content-Type",
-      req.url === "/" ? "text/html; charset=utf-8" : "application/javascript",
+      req.url === "/"
+        ? "text/html; charset=utf-8"
+        : req.url.endsWith(".css")
+          ? "text/css"
+          : "application/javascript",
     );
-    res.end(fs.readFileSync(req.url === "/" ? "index.html" : "sync.js"));
+    res.end(fs.readFileSync(req.url === "/" ? "index.html" : req.url.slice(1)));
   });
 }
 if (process.argv[1]?.endsWith("/server.js")) server().listen(3041, "127.0.0.1");

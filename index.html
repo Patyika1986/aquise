@@ -293,6 +293,7 @@
       color: #823d22;
     }
   </style>
+  <link rel="stylesheet" href="/crm.css" />
   <main id="gate">
     <section>
       <i>↗</i> Peters Digital Factory
@@ -332,6 +333,7 @@
       <button onclick="migrate()">In Datenbank übernehmen</button
       ><button onclick="forget()">Lokale Kopie löschen</button>
     </div>
+
     <header><nav id="nav"></nav></header>
     <main id="app"></main>
     <footer>
@@ -350,7 +352,13 @@
           .replaceAll('"', "&quot;"),
       today = () => new Date().toLocaleDateString("sv-SE"),
       key = "pdf-akquise1",
-      tabs = ["Tagesplan", "Kontakte", "Social Media", "Akquise", "Daten"];
+      tabs = [
+        "Dashboard",
+        "Kontakte",
+        "Social Media",
+        "Gesprächsskripte",
+        "Daten",
+      ];
     let db = {
         start: today(),
         contacts: [],
@@ -360,6 +368,11 @@
       page = 0,
       channel = 0;
     function go(n) {
+      if (n === 0) {
+        scope = "Offen";
+        date = today();
+        theme = index();
+      }
       page = n;
       render();
       scrollTo(0, 0);
@@ -498,6 +511,7 @@
     let theme = index();
     function change(v) {
       if (v) {
+        scope = "Offen";
         date = v;
         theme = index();
         render();
@@ -542,31 +556,13 @@
         date +
         '" onchange="change(this.value)"><button onclick="shift(1)" aria-label="Folgetag">›</button><button onclick="change(today())">Heute</button></div></div>' +
         [plan, contacts, social, guide, data][page]();
-      if (page === 1) list();
-    }
-    function card(c) {
-      return (
-        '<button class="contact" onclick="edit(' +
-        db.contacts.indexOf(c) +
-        ')">' +
-        esc(c.firma) +
-        " · " +
-        esc(c.phase) +
-        "<small>" +
-        esc(c.next) +
-        " " +
-        esc(c.due) +
-        "</small></button>"
-      );
+      if (page === 1) renderContacts();
     }
     function plan() {
       let d = day(),
         short = d.short,
         w = [0, 6].includes(new Date(date + "T12:00").getDay()),
         t = themes[index()],
-        due = db.contacts.filter(
-          (c) => c.due && c.due <= date && !phases.slice(4).includes(c.phase),
-        ),
         mins = short ? [20, 25, 20, 30, 15, 10] : [30, 40, 30, 45, 20, 15];
       let tasks = [
         [
@@ -610,81 +606,9 @@
       ];
       let done = tasks.filter((_, i) => d[i]).length,
         pc = Math.round((done / 6) * 100);
-      return `<section class="hero row"><div><small>DEIN FOKUS · ${short ? 2 : 3} STUNDEN · ${done} / 6 ERLEDIGT</small><h1>${t[0]} · ${t[1]}</h1><p>${t[2]}</p><button onclick="theme=index();go(2)">Zum heutigen Skript ↗</button></div><div class="ring" style="--p:${pc}%"><b>${pc}%</b></div></section>
+      return `${agenda()}<section class="hero row"><div><small>DEIN FOKUS · ${short ? 2 : 3} STUNDEN · ${done} / 6 ERLEDIGT</small><h1>${t[0]} · ${t[1]}</h1><p>${t[2]}</p><button onclick="theme=index();go(2)">Zum Videoskript ↗</button></div><div class="ring" style="--p:${pc}%"><b>${pc}%</b></div></section>
 <article><section><div class="row"><h2>Deine Aufgaben</h2><button onclick="day().short=!day().short;save();render()">Auf ${short ? 3 : 2} Std. wechseln</button></div>${tasks.map(([a, b], i) => `<label class="task"><input type="checkbox" ${d[i] ? "checked" : ""} onchange="day()[${i}]=this.checked;save();render()"><span><b>${a}</b><small>${b}</small></span><em>${mins[i]} min</em></label>`).join("")}<button onclick="go(3)">Telefon- und E-Mail-Vorlagen →</button></section>
-<aside><section><h2>Wiedervorlagen · ${due.length}</h2>${due.map(card).join("") || "<p>Keine offenen Termine bis zum gewählten Tag.</p>"}<br><button class="primary" onclick="edit()">＋ Kontakt anlegen</button></section><section><h2>Tagesbilanz</h2>${["Telefonate", "E-Mails", "Erstgespräche", "Angebote", "Aufträge"].map((x, i) => `<label class="row">${x}<input style="width:82px" type="number" min="0" value="${Number(d["m" + i]) || 0}" onchange="this.value=day()['m${i}']=Math.max(0,Math.floor(+this.value));save();render()"></label>`).join("")}<p>Letzte 7 Tage bis Plandatum</p>${[2, 3, 4].map((k, i) => ["Gespräche", "Angebote", "Aufträge"][i] + " " + Object.entries(db.days).reduce((a, [v, o]) => a + (v <= date && Date.parse(date) - Date.parse(v) < 604800000 ? Number(o["m" + k]) || 0 : 0), 0) + " / " + [3, 2, 1][i]).join("<br>")}<small>Testziele für den Start. Nach vier Wochen anpassen.</small></section></aside></article>`;
-    }
-    function contacts() {
-      return (
-        '<section><div class="row"><input id="q" oninput="list()" placeholder="Firma oder Thema suchen"><select id="filter" onchange="list()">' +
-        options(["Alle Phasen", ...phases]) +
-        '</select><button class="primary" onclick="edit()">＋ Kontakt anlegen</button></div><div id="list"></div></section>'
-      );
-    }
-    function list() {
-      $("list").innerHTML =
-        db.contacts
-          .filter(
-            (c) =>
-              (!$("filter").selectedIndex || $("filter").value === c.phase) &&
-              Object.values(c)
-                .join(" ")
-                .toLowerCase()
-                .includes($("q").value.toLowerCase()),
-          )
-          .map(card)
-          .join("") ||
-        "<p>Keine passenden Kontakte. Starte mit einer Firma aus deiner Region.</p>";
-    }
-    function edit(i = -1) {
-      let c = db.contacts[i] || { topic: themes[index()][1] },
-        m = $("modal");
-      m.innerHTML = `<form><div class="row"><h2>Kontakt</h2><button type="button" onclick="$('modal').close()">Schließen</button></div><div class="grid">${Object.entries(
-        {
-          firma: "Firma *",
-          topic: "Leistung",
-          person: "Ansprechperson",
-          source: "Quelle / Plattform",
-          phone: "Telefon",
-          email: "E-Mail",
-          phase: "Phase",
-          permit: "Angeforderter Kontakt",
-          next: "Nächster Schritt",
-          due: "Wiedervorlage",
-        },
-      )
-        .map(
-          ([k, l]) =>
-            `<label>${l}${["phase", "permit"].includes(k) ? '<select name="' + k + '">' + options(k === "phase" ? phases : ["Keine Freigabe", "Rückruf", "E-Mail", "Beides"], c[k]) + "</select>" : `<input name="${k}" type="${k === "due" ? "date" : k === "email" ? "email" : "text"}" value="${esc(c[k])}" ${k === "firma" ? "required" : ""}>`}</label>`,
-        )
-        .join(
-          "",
-        )}</div><label>Bedarf, Verlauf und Nachweis mit Datum<textarea name="notes">${esc(c.notes)}</textarea></label><p>Nur vereinbarte Inhalte über den gewünschten Kanal senden. Bei Widerspruch Kontaktsperre wählen.</p><div class="row"><button class="primary">Speichern</button>${i >= 0 ? '<button type="button" id="remove">Löschen</button>' : ""}</div></form>`;
-      m.querySelector("form").onsubmit = (e) => {
-        e.preventDefault();
-        let x = Object.fromEntries(new FormData(e.target));
-        if (!x.firma.trim()) return alert("Firma fehlt");
-        if (x.phase === "Kontaktsperre") {
-          x.permit = "Keine Freigabe";
-          x.due = "";
-        }
-        if (x.permit !== "Keine Freigabe" && !x.notes.trim())
-          return alert("Bitte Freigabe mit Datum dokumentieren.");
-        db.contacts[i < 0 ? db.contacts.length : i] = x;
-        save();
-        m.close();
-        render();
-      };
-      if (i >= 0)
-        $("remove").onclick = () => {
-          if (confirm("Kontakt wirklich löschen?")) {
-            db.contacts.splice(i, 1);
-            save();
-            m.close();
-            render();
-          }
-        };
-      m.showModal();
+<aside><section><h2>Tagesbilanz</h2><small>Protokollierte Anrufe werden automatisch mitgezählt. Bei Bedarf hier korrigieren.</small>${["Telefonate", "E-Mails", "Erstgespräche", "Angebote", "Aufträge"].map((x, i) => `<label class="row">${x}<input style="width:82px" type="number" min="0" value="${Number(d["m" + i]) || 0}" onchange="this.value=day()['m${i}']=Math.max(0,Math.floor(+this.value));save();render()"></label>`).join("")}<p>Letzte 7 Tage bis Plandatum</p>${[2, 3, 4].map((k, i) => ["Gespräche", "Angebote", "Aufträge"][i] + " " + Object.entries(db.days).reduce((a, [v, o]) => a + (v <= date && Date.parse(date) - Date.parse(v) < 604800000 ? Number(o["m" + k]) || 0 : 0), 0) + " / " + [3, 2, 1][i]).join("<br>")}<small>Testziele für den Start. Nach vier Wochen anpassen.</small></section></aside></article>`;
     }
     function social() {
       let [a, b, h, s, u, v, url] = themes[theme],
@@ -726,7 +650,7 @@
       }
     }
     function guide() {
-      return `<section><h2>Vom ersten Kontakt zum Auftrag</h2><p>Starte in Nürnberg bei Reinigungsbetrieben. Zeige pdfsr.de und Deluxe als Webseiten und Zimmerplan für die Teamorganisation. Frage beim Netzwerktreffen, welche Information bei Anfragen am häufigsten fehlt. Biete drei konkrete Hinweise zum eigenen Internetauftritt an und kläre, wie du sie übermitteln darfst.</p>
+      return `<section>${playbook()}</section><section><h2>Vom ersten Kontakt zum Auftrag</h2><p>Starte in Nürnberg bei Reinigungsbetrieben. Zeige pdfsr.de und Deluxe als Webseiten und Zimmerplan für die Teamorganisation. Frage beim Netzwerktreffen, welche Information bei Anfragen am häufigsten fehlt. Biete drei konkrete Hinweise zum eigenen Internetauftritt an und kläre, wie du sie übermitteln darfst.</p>
 <h3>Telefon · vereinbarter Rückruf</h3><p>„Guten Tag, hier ist Peter Lakatos von Peters Digital Factory. Sie hatten um einen Rückruf zu [Thema] gebeten. Passt es für fünf Minuten? Was soll für Ihre Kunden oder Ihr Team einfacher werden? Wie läuft das heute? Bis wann brauchen Sie eine Lösung?“</p><p>„Ich würde zuerst [Schritt] prüfen. Darf ich Ihnen dazu ein Angebot per E-Mail senden? Möchten Sie danach einen Rückruf? An welchem Tag?“</p>
 <h3>E-Mail · angeforderte Einschätzung</h3><p class="copy">Betreff – Ihre Anfrage zu [Thema]
 
@@ -763,6 +687,14 @@ https://peters-digital-factory.de/impressum.html</p>
           !/^\d{4}-\d\d-\d\d$/.test(x.start) ||
           !Number.isFinite(Date.parse(x.start)) ||
           !Array.isArray(x.contacts) ||
+          (x.trash !== undefined &&
+            (!Array.isArray(x.trash) ||
+              !x.trash.every(
+                (c) =>
+                  c &&
+                  typeof c.firma === "string" &&
+                  Object.values(c).every((v) => typeof v === "string"),
+              ))) ||
           !x.contacts.every(
             (c) =>
               typeof c.firma === "string" &&
@@ -796,5 +728,6 @@ https://peters-digital-factory.de/impressum.html</p>
       }
     }
   </script>
+  <script src="/crm.js"></script>
   <script src="/sync.js"></script>
 </html>

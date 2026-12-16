@@ -27,5 +27,15 @@ Node 22 oder 24 und PostgreSQL verwenden. Mit `npm ci` installieren. DATABASE_UR
 6. Bereite zwei Videos vor und prüfe die Lesbarkeit auf deinem Handy.
 7. Vergleiche Anfragen nach Herkunft. Plane mehr Zeit für den Kanal mit den meisten passenden Gesprächen.
 
-Die App zeigt täglich ein Thema aus zwölf Angeboten. Wochenenden dienen der Vorbereitung. Die Tagesbilanz zählt nur manuell eingetragene Ergebnisse. Eine Wiedervorlage erscheint beim Öffnen des Tagesplans ab dem eingetragenen Datum. Die App verschickt keine Nachrichten und veröffentlicht keine Beiträge.
+Die App zeigt täglich ein Thema aus zwölf Angeboten. Wochenenden dienen der Vorbereitung. Gespeicherte Anrufversuche werden am Anrufdatum automatisch gezählt. Weitere Kennzahlen und Korrekturen trägst du selbst ein. Eine Wiedervorlage erscheint beim Öffnen des Tagesplans ab dem eingetragenen Datum. Die App verschickt keine Nachrichten und veröffentlicht keine Beiträge.
 
+
+## Kontakte und Rückrufe
+
+Unter **Kontakte → Anruf erfassen** zuerst die Notizen oder eines der 15 Gesprächsskripte öffnen. Bei einem tatsächlich gewünschten Rückruf **Rückruf vereinbart** wählen und den Termin festlegen. Ein Kontakt hat einen aktiven Folgetermin. Frühere Termine stehen im Verlauf. Die Phase bleibt unabhängig vom letzten Anrufergebnis filterbar. Der Telefonlink erscheint bei hinterlegter Rückruffreigabe und passender Nummer. Eine Kontaktsperre entfernt offene Termine.
+
+Das Dashboard zeigt zum Plandatum alle offenen und überfälligen Termine. **Danach** öffnet die Vorschau. **Kalender ↓** erzeugt eine statische ICS-Kopie in Ortszeit mit Firmenname und Terminart. Für Termine mit Uhrzeit sind 15 Minuten Dauer und ein Erinnerungsvorschlag zehn Minuten vorher hinterlegt. Der Kalender entscheidet, ob er die Erinnerung übernimmt. Kein automatischer Kalenderabgleich oder Push-Versand.
+
+**Löschen** verschiebt einen Kontakt mit Verlauf in den Papierkorb. Dort bleibt er einschließlich aller Angaben bis zur endgültigen Löschung oder Wiederherstellung. Bereits exportierte Sicherungen und Kalenderkopien bleiben separat erhalten.
+
+Der Browser-Test in test/crm.py benötigt Playwright, Chromium und eine leere lokale Testdatenbank mit der Test-App auf Port 3049. Er verwendet ausschließlich Testkontakte.
