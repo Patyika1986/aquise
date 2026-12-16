@@ -22,6 +22,7 @@ let scope = "Offen",
   phaseFilter = "",
   resultFilter = "",
   priorityFilter = "",
+  outcomeFilter = "",
   trashView = false;
 const closed = (c) => ["Beendet", "Kontaktsperre"].includes(c.phase);
 const pretty = (d) => (d ? d.split("-").reverse().join(".") : "");
@@ -53,6 +54,7 @@ function record(c, text) {
         dateStyle: "short",
         timeStyle: "short",
       }),
+      stamp: today() + " " + clockNow(),
       text,
     },
     ...logs(c),
@@ -93,7 +95,7 @@ function agenda() {
    .join("")}</div>
  <div class="entries">${due.map((c) => entry(c, true)).join("") || '<p class="empty">Keine Termine in dieser Ansicht.</p>'}</div>
  ${due.length ? '<small style="margin-top:12px">Kalender ↓ speichert eine einmalige Kopie (.ics). Verschiebungen später im Kalender separat ändern.</small>' : ""}
- ${scope === "Offen" && groups.Danach.length ? `<button style="margin-top:12px" onclick="scope='Danach';render()">Danach · ${esc(pretty(groups.Danach[0].due))} · ${esc(groups.Danach[0].firma)} →</button>` : ""}</section>`;
+ ${scope === "Offen" && groups.Danach.length ? `<button style="margin-top:12px" onclick="scope='Danach';render()">Danach · ${esc(pretty(groups.Danach[0].due))} · ${esc(groups.Danach[0].firma)} →</button>` : ""}${attention()}</section>`;
 }
 function entry(c, scheduled = false) {
   const i = db.contacts.indexOf(c),
@@ -105,8 +107,8 @@ function entry(c, scheduled = false) {
  <button class="info" onclick="edit(${i})"><strong>${esc(c.firma)}</strong> <span class="badge ${locked ? "stop" : c.phase === "Gewonnen" ? "ok" : ""}">${esc(c.phase)}</span> ${c.priority === "Hoch" ? '<span class="badge hot">Hohe Priorität</span>' : ""}
  <small>${esc([c.person, c.phone, c.topic].filter(Boolean).join(" · "))}</small>
  ${c.result ? `<small>Letzter Anruf · ${esc(pretty(c.called))} · ${esc(c.result)}</small>` : ""}
- <small>${esc(scheduled ? c.next : pending(c) ? appointment(c) : c.next)}</small></button>
- <div class="tools">${phoneAllowed ? `<a href="tel:${tel}">Anrufen</a>` : ""}
+ ${noteLine(c)}<small>${esc(scheduled ? c.next : pending(c) ? appointment(c) : c.next)}</small></button>
+ <div class="tools"><button class="on" onclick="activity(${i})">Notiz / Ergebnis</button>${phoneAllowed ? `<a href="tel:${tel}">Anrufen</a>` : ""}
  ${!locked ? `<button class="on" onclick="logCall(${i})">Anruf erfassen</button>` : ""}
  ${scheduled ? `<button onclick="edit(${i},true)">Verschieben</button><button title="Kalenderkopie herunterladen" onclick="calendar(${i})">Kalender ↓</button><button onclick="finish(${i})">Erledigt</button>` : `<button onclick="edit(${i})">Bearbeiten</button><button class="danger" onclick="removeContact(${i})">Löschen</button>`}</div></div>`;
 }
@@ -166,7 +168,7 @@ function pipeline() {
 function contacts() {
   const trash = db.trash || [];
   return `<section><div class="row"><div class="tools"><button class="${!trashView ? "on" : ""}" onclick="trashView=false;render()">Kontakte · ${db.contacts.length}</button><button class="${trashView ? "on" : ""}" onclick="trashView=true;render()">Papierkorb · ${trash.length}</button></div><button class="primary" onclick="edit()">＋ Kontakt anlegen</button></div>
- ${trashView ? "" : `<div class="tools" style="margin:15px 0"><input type="search" id="q" value="${esc(searchTerm)}" oninput="searchTerm=this.value;renderContacts()" placeholder="Firma, Thema oder Notiz"><select id="filter" aria-label="Phase" onchange="phaseFilter=this.value;renderContacts()">${options(["Alle Phasen", ...phases], phaseFilter)}</select><select id="result" aria-label="Anrufstatus" onchange="resultFilter=this.value;renderContacts()">${options(["Alle Anrufstatus", "Noch nicht angerufen", ...outcomes], resultFilter)}</select><select id="prio" aria-label="Priorität" onchange="priorityFilter=this.value;renderContacts()">${options(["Alle Prioritäten", ...priorities], priorityFilter)}</select><button onclick="searchTerm=phaseFilter=resultFilter=priorityFilter='';render()">Filter löschen</button></div>`}
+ ${trashView ? "" : `<div class="tools" style="margin:15px 0"><input type="search" id="q" value="${esc(searchTerm)}" oninput="searchTerm=this.value;renderContacts()" placeholder="Firma, Thema oder Notiz"><select id="filter" aria-label="Phase" onchange="phaseFilter=this.value;renderContacts()">${options(["Alle Phasen", ...phases], phaseFilter)}</select><select id="result" aria-label="Anrufstatus" onchange="resultFilter=this.value;renderContacts()">${options(["Alle Anrufstatus", "Noch nicht angerufen", ...outcomes], resultFilter)}</select><select id="activityFilter" aria-label="Letztes Ergebnis" onchange="outcomeFilter=this.value;renderContacts()">${options(["Alle Ergebnisse", ...results.slice(1)], outcomeFilter)}</select><select id="prio" aria-label="Priorität" onchange="priorityFilter=this.value;renderContacts()">${options(["Alle Prioritäten", ...priorities], priorityFilter)}</select><button onclick="searchTerm=phaseFilter=resultFilter=priorityFilter=outcomeFilter='';render()">Filter löschen</button></div>`}
  ${trashView ? "" : pipeline()}<div id="list" class="entries"></div></section>`;
 }
 function renderContacts() {
@@ -185,6 +187,8 @@ function renderContacts() {
       (!$("filter").selectedIndex || phaseFilter === c.phase) &&
       (!$("result").selectedIndex ||
         (c.result || "Noch nicht angerufen") === resultFilter) &&
+      (!$("activityFilter").selectedIndex ||
+        latestResult(c)?.result === outcomeFilter) &&
       (!$("prio").selectedIndex ||
         (c.priority || "Normal") === priorityFilter) &&
       Object.values(c)
@@ -262,7 +266,7 @@ function edit(i = -1, focus = false) {
   dialogForm(
     i < 0 ? "Kontakt anlegen" : c.firma,
     `<div class="grid">${field("firma", "Firma *", c.firma)}${field("person", "Ansprechperson", c.person)}${field("phone", "Telefon", c.phone, "tel")}${field("email", "E-Mail", c.email, "email")}${field("topic", "Leistung", c.topic)}${field("source", "Quelle / Plattform", c.source)}${field("phase", "Phase", c.phase, phases)}${field("priority", "Priorität", c.priority, priorities)}${field("permit", "Angeforderter Kontakt", c.permit, ["Keine Freigabe", "Rückruf", "E-Mail", "Beides"])}${field("value", "Angebotswert netto (€)", c.value, "number")}</div>
- ${schedule(c)}<label>Bedarf, Quellen und Freigabe mit Datum<textarea rows="5" name="notes">${esc(c.notes)}</textarea></label><small>Eine Terminplanung allein erteilt keine Kontaktfreigabe. Bei Widerspruch Kontaktsperre wählen.</small>
+ ${dealInputs(c)}${schedule(c)}<label>Bedarf, Quellen und Freigabe mit Datum<textarea rows="5" name="notes">${esc(c.notes)}</textarea></label><small>Eine Terminplanung allein erteilt keine Kontaktfreigabe. Bei Widerspruch Kontaktsperre wählen.</small>
  ${historyView(c)}${i < 0 ? "" : `<button class="danger" type="button" onclick="removeContact(${i})">Kontakt löschen</button>`}`,
     (fields) => {
       const x = { ...c, ...fields };
@@ -295,7 +299,26 @@ function edit(i = -1, focus = false) {
         )
       )
         return;
-      if (c.phase && x.phase !== c.phase) record(x, c.phase + " → " + x.phase);
+      if (
+        i < 0 ||
+        ["firma", "email", "phone"].some(
+          (key) => (x[key] || "") !== (c[key] || ""),
+        )
+      ) {
+        const duplicate = duplicateOf(x, i);
+        if (
+          duplicate &&
+          !confirm(
+            "Möglicher Doppelkontakt mit " +
+              duplicate.firma +
+              " (" +
+              duplicate.phase +
+              "). Sind es wirklich unterschiedliche Kontakte?",
+          )
+        )
+          return;
+      }
+      trackPhase(x, c);
       if ((c.due || x.due) && appointment(x) !== appointment(c))
         record(
           x,
@@ -304,7 +327,13 @@ function edit(i = -1, focus = false) {
         );
       db.contacts[i < 0 ? db.contacts.length : i] = x;
       trashView = false;
-      if (i < 0) searchTerm = phaseFilter = resultFilter = priorityFilter = "";
+      if (i < 0)
+        searchTerm =
+          phaseFilter =
+          resultFilter =
+          priorityFilter =
+          outcomeFilter =
+            "";
       commit();
     },
   );
@@ -418,7 +447,7 @@ function logCall(i) {
  <details><summary>Gesprächsskript öffnen</summary>${playbook(c)}</details>
  <details><summary>Bedarf & bisherige Notizen</summary><p class="copy">${esc(c.notes)}</p></details>
  <div class="grid">${field("outcome", "Anrufergebnis *", "", ["Bitte wählen", ...outcomes])}${field("callDate", "Anrufdatum", today(), "date")}</div>
- <label>Was wurde besprochen?<textarea name="memo" placeholder="Bedarf, Einwände, Vereinbarung und ggf. gewünschter Kontaktweg"></textarea></label>
+ ${field("loss", "Absagegrund", "Nicht erfasst", reasons)} <label>Was wurde besprochen?<textarea name="memo" placeholder="Bedarf, Einwände, Vereinbarung und ggf. gewünschter Kontaktweg"></textarea></label>
  ${field("taskAction", "Bisherigen Termin behandeln", c.due ? "Beibehalten" : "Kein Termin", c.due ? ["Beibehalten", "Erledigt", "Neuen Termin planen"] : ["Kein Termin", "Neuen Termin planen"])}
  ${schedule({ kind: "Rückruf" })}<small>„Rückruf vereinbart“ dokumentiert die ausdrückliche Bitte um diesen Rückruf. Ein erfolgloser Anruf erteilt keine Freigabe.</small>
  ${historyView(c)}`,
@@ -482,6 +511,8 @@ function logCall(i) {
           (f.memo.trim() ? "\n" + f.memo.trim() : "") +
           (planning && !ending ? "\nGeplant · " + appointment(x) : ""),
       );
+      if (r === "Kein Interesse") x.loss = f.loss;
+      trackPhase(x, c);
       db.contacts[i] = x;
       const d = (db.days[f.callDate] ??= {});
       d.m0 = (Number(d.m0) || 0) + 1;
@@ -498,6 +529,7 @@ function logCall(i) {
     const r = f.outcome.value,
       forced = ["Rückruf vereinbart", "Termin vereinbart"].includes(r),
       stop = ["Kein Interesse", "Kontaktsperre"].includes(r);
+    f.loss.parentElement.hidden = r !== "Kein Interesse";
     f.taskAction.parentElement.hidden = forced || stop;
     $("schedule").hidden =
       stop || (!forced && f.taskAction.value !== "Neuen Termin planen");

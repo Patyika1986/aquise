@@ -9,7 +9,11 @@ export function server() {
       req.body = JSON.parse(body || "{}");
       return handler(req, res);
     }
-    if (!["/", "/sync.js", "/crm.js", "/crm.css"].includes(req.url)) {
+    if (
+      !["/", "/sync.js", "/crm.js", "/crm.css", "/vertrieb.js"].includes(
+        req.url,
+      )
+    ) {
       res.writeHead(404);
       res.end();
       return;

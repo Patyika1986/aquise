@@ -39,3 +39,12 @@ Das Dashboard zeigt zum Plandatum alle offenen und überfälligen Termine. **Dan
 **Löschen** verschiebt einen Kontakt mit Verlauf in den Papierkorb. Dort bleibt er einschließlich aller Angaben bis zur endgültigen Löschung oder Wiederherstellung. Bereits exportierte Sicherungen und Kalenderkopien bleiben separat erhalten.
 
 Der Browser-Test in test/crm.py benötigt Playwright, Chromium und eine leere lokale Testdatenbank mit der Test-App auf Port 3049. Er verwendet ausschließlich Testkontakte.
+
+## Notizen, Ergebnisse und Vertrieb
+
+* **Notiz / Ergebnis** am Kontakt oder im Dashboard erfasst einzelne Einträge unabhängig von Telefonaten. Notiz oder Ergebnis genügt. Die Gesprächsphase und ein bestehender Termin bleiben standardmäßig erhalten. Die Freigabe für einen Rückruf wird weiterhin über den Anrufdialog oder das Kontaktformular dokumentiert.
+* Im Dialog unten **Verlauf** aufklappen, um eigene Einträge zu bearbeiten, anzuheften oder endgültig zu löschen. Änderungen am Text korrigieren keine früheren Entscheidungen, Verkaufsphasen oder Termine. Diese bei Bedarf separat aktualisieren. Der Filter **Alle Ergebnisse** wertet das letzte datierte Ergebnis aus diesem Dialog aus. Telefonate haben einen separaten Filter.
+* **Vertrieb** zeigt den aktuellen Bestand nach Herkunft und Phase. Eine Chance je Kontakt. Aktive Chancen umfassen Anfrage, Gespräch und Angebot. Die Abschlussquote ist Gewonnen geteilt durch Gewonnen plus Beendet. Sie ist keine historische Monatsauswertung. Fehlende Werte zählen als null. Die Kacheln ohne Termin und mit überfälliger Entscheidung können sich überschneiden.
+* Unter **Bearbeiten → Verkaufschance & Herkunft** lassen sich Herkunft, Entscheidungstermin, Entscheidungsträger und Absagegrund pflegen. Die freie Quellenangabe bleibt erhalten. Bei einer Kontaktsperre sind weiterhin interne Notizen möglich.
+* Beim Anlegen und bei Änderungen an Firma, E-Mail oder Telefonnummer warnt die App bei Übereinstimmungen mit anderen aktiven oder gesperrten Kontakten. Es gibt keine automatische Zusammenführung.
+* Die neuen Angaben bleiben Teil der bisherigen JSON-Sicherung. Alte Kontakte müssen nicht neu importiert werden. Bitte vor der Arbeit auf allen Geräten die Seite neu laden.

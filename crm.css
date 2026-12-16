@@ -206,3 +206,113 @@ dialog .actions {
     flex: auto;
   }
 }
+.attention {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  border-top: 1px solid #e4e6f4;
+  padding-top: 14px;
+}
+.attention button {
+  color: #4540af;
+  font-size: 13px;
+  border: 0;
+  background: #f2f2fc;
+  padding: 8px 10px;
+}
+.attention button:hover {
+  background: #e5e6ff;
+}
+.deals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.deals button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: space-between;
+  text-align: left;
+  gap: 6px;
+  min-height: 92px;
+  background: #f8f9fd;
+}
+.deals button.on,
+.deals button:hover {
+  border-color: #5542d9;
+  background: #f0edff;
+}
+.deals b {
+  font-size: 21px;
+}
+.deals small {
+  grid-column: 1/-1;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.deal {
+  margin-top: 16px;
+}
+.deal > small {
+  margin: 0 0 5px 5px;
+}
+.event {
+  border-bottom: 1px solid #e5e8f1;
+  padding: 13px 10px;
+  overflow-wrap: anywhere;
+}
+.event .copy {
+  margin: 6px 0 9px;
+}
+.event .tools button {
+  padding: 5px 9px;
+}
+.pinned {
+  background: #fff8df;
+  border-radius: 10px;
+}
+.note-preview {
+  color: #4b389b;
+  line-height: 1.55;
+}
+.dealfields {
+  background: #f5f7fb;
+  padding: 12px;
+  border-radius: 12px;
+}
+form label.tools {
+  display: flex;
+  gap: 6px;
+}
+#journalQuery {
+  flex: 1;
+  min-width: 145px;
+}
+nav strong {
+  white-space: nowrap;
+}
+@media (max-width: 850px) {
+  .deals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deals button {
+    font-size: 13px;
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+  .deals b {
+    font-size: 17px;
+  }
+  .attention b {
+    width: 100%;
+  }
+  .sales {
+    padding: 13px;
+  }
+  .event {
+    padding-inline: 6px;
+  }
+}

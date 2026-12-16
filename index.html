@@ -358,6 +358,7 @@
         "Social Media",
         "Gesprächsskripte",
         "Daten",
+        "Vertrieb",
       ];
     let db = {
         start: today(),
@@ -537,15 +538,15 @@
     function render() {
       $("nav").innerHTML =
         "<strong><i>↗</i>Peters Digital Factory</strong>" +
-        tabs
+        [0, 1, 5, 2, 3, 4]
           .map(
-            (x, i) =>
+            (i) =>
               '<button class="' +
               (page === i ? "on" : "") +
               '" onclick="go(' +
               i +
               ')">' +
-              x +
+              tabs[i] +
               "</button>",
           )
           .join("");
@@ -555,8 +556,9 @@
         '</h1><div class="row"><button onclick="shift(-1)" aria-label="Vortag">‹</button><input type="date" aria-label="Plandatum" value="' +
         date +
         '" onchange="change(this.value)"><button onclick="shift(1)" aria-label="Folgetag">›</button><button onclick="change(today())">Heute</button></div></div>' +
-        [plan, contacts, social, guide, data][page]();
+        [plan, contacts, social, guide, data, sales][page]();
       if (page === 1) renderContacts();
+      if ($("journal")) drawJournal();
     }
     function plan() {
       let d = day(),
@@ -608,7 +610,7 @@
         pc = Math.round((done / 6) * 100);
       return `${agenda()}<section class="hero row"><div><small>DEIN FOKUS · ${short ? 2 : 3} STUNDEN · ${done} / 6 ERLEDIGT</small><h1>${t[0]} · ${t[1]}</h1><p>${t[2]}</p><button onclick="theme=index();go(2)">Zum Videoskript ↗</button></div><div class="ring" style="--p:${pc}%"><b>${pc}%</b></div></section>
 <article><section><div class="row"><h2>Deine Aufgaben</h2><button onclick="day().short=!day().short;save();render()">Auf ${short ? 3 : 2} Std. wechseln</button></div>${tasks.map(([a, b], i) => `<label class="task"><input type="checkbox" ${d[i] ? "checked" : ""} onchange="day()[${i}]=this.checked;save();render()"><span><b>${a}</b><small>${b}</small></span><em>${mins[i]} min</em></label>`).join("")}<button onclick="go(3)">Telefon- und E-Mail-Vorlagen →</button></section>
-<aside><section><h2>Tagesbilanz</h2><small>Protokollierte Anrufe werden automatisch mitgezählt. Bei Bedarf hier korrigieren.</small>${["Telefonate", "E-Mails", "Erstgespräche", "Angebote", "Aufträge"].map((x, i) => `<label class="row">${x}<input style="width:82px" type="number" min="0" value="${Number(d["m" + i]) || 0}" onchange="this.value=day()['m${i}']=Math.max(0,Math.floor(+this.value));save();render()"></label>`).join("")}<p>Letzte 7 Tage bis Plandatum</p>${[2, 3, 4].map((k, i) => ["Gespräche", "Angebote", "Aufträge"][i] + " " + Object.entries(db.days).reduce((a, [v, o]) => a + (v <= date && Date.parse(date) - Date.parse(v) < 604800000 ? Number(o["m" + k]) || 0 : 0), 0) + " / " + [3, 2, 1][i]).join("<br>")}<small>Testziele für den Start. Nach vier Wochen anpassen.</small></section></aside></article>`;
+<aside><section><h2>Tagesbilanz</h2><small>Nur Anrufe werden automatisch gezählt. Weitere Ergebnisse bitte selbst eintragen.</small>${["Telefonate", "E-Mails", "Erstgespräche", "Angebote", "Aufträge"].map((x, i) => `<label class="row">${x}<input style="width:82px" type="number" min="0" value="${Number(d["m" + i]) || 0}" onchange="this.value=day()['m${i}']=Math.max(0,Math.floor(+this.value));save();render()"></label>`).join("")}<p>Letzte 7 Tage bis Plandatum</p>${[2, 3, 4].map((k, i) => ["Gespräche", "Angebote", "Aufträge"][i] + " " + Object.entries(db.days).reduce((a, [v, o]) => a + (v <= date && Date.parse(date) - Date.parse(v) < 604800000 ? Number(o["m" + k]) || 0 : 0), 0) + " / " + [3, 2, 1][i]).join("<br>")}<small>Testziele für den Start. Nach vier Wochen anpassen.</small></section></aside></article>`;
     }
     function social() {
       let [a, b, h, s, u, v, url] = themes[theme],
@@ -729,5 +731,6 @@ https://peters-digital-factory.de/impressum.html</p>
     }
   </script>
   <script src="/crm.js"></script>
+  <script src="/vertrieb.js"></script>
   <script src="/sync.js"></script>
 </html>
