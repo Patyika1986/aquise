@@ -1,5 +1,9 @@
 {
-  "functions": { "api/sync.js": { "includeFiles": "{brand.png,fonts/*.ttf}" } },
+  "functions": {
+    "api/sync.js": {
+      "includeFiles": "{brand.png,fonts/*.ttf,node_modules/@lucaapp/zugferd-ts/schemas/**/*,node_modules/@lucaapp/zugferd-ts/package.json,node_modules/@lucaapp/zugferd-ts/dist/index.js}"
+    }
+  },
   "crons": [{ "path": "/api/reminders", "schedule": "0 6 * * *" }],
   "headers": [
     {
