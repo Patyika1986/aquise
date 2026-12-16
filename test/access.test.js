@@ -30,6 +30,7 @@ test("Nur Testdatenbank auf localhost verwenden", async (t) => {
   const password = (process.env.APP_PASSWORD = randomBytes(24).toString("hex"));
   assert.equal((await call("read")).status, 401);
   assert.equal((await call("write")).status, 401);
+  assert.equal((await call("agreement")).status, 401);
   assert.equal((await call("login", { password: "abc" })).status, 401);
   assert.equal((await call("login", { password }, "")).status, 403);
   const login = await call("login", { password });

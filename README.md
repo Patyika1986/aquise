@@ -78,3 +78,13 @@ Der Browser-Test in test/crm.py benötigt Playwright, Chromium und eine leere lo
 **Preise** zeigt die B2B-Einstiegspreise zeilenweise. Antippen öffnet die Leistungsbeschreibung und Gesamtkosten. Kopieren übernimmt alle Kundenzeilen, unabhängig vom Suchfilter. Interne Kalkulation und Kundenunterlagen haben getrennte Downloads. Die Preise und Dokumente liegen separat in Neon unter dem Präfix pricing-v1 und sind ausschließlich über die angemeldete Sitzung abrufbar. Die JSON-Kontaktsicherung enthält sie nicht.
 
 **Angebot erstellen** übernimmt die gewählte Leistung und ihren Einstiegspreis. Bei veröffentlichten Paketen steht zusätzlich der Websitepreis zur Wahl. Die Beträge im erstellten Angebot werden unabhängig vom Katalog gespeichert. Ohne installierten Katalog können individuelle Angebote weiterhin manuell erstellt werden.
+
+## Vom Angebot zum B2B-Vertrag
+
+1. Im Büro unter „Angebote ohne Vertrag“ ein Angebot öffnen oder in der Kundenakte eines anlegen. Bei abgelaufenen Angeboten zuerst die Konditionen klären.
+2. „Vertrag erstellen“ wählen. Anschrift, Vertretung, Beginn und Vertragsdauer prüfen. Die App übernimmt die Preise aus dem gespeicherten Angebot und rechnet mit 19 % Umsatzsteuer.
+3. Leistungsbaustein, konkrete Prüfkriterien, Termine, Fremdkosten, Zahlung und Datenschutz mit dem Angebot abgleichen. Nur für Geschäftskunden verwenden. Das Muster vor dem Einsatz rechtlich prüfen lassen.
+4. Entwurf speichern und das Entwurfs-PDF lesen. Die Freigabe fixiert die Eingaben. Das Vertrags-PDF selbst übermitteln und die Unterschrift separat einholen. Die unterschriebene Fassung in der Kundenakte ablegen. Ein neu erzeugtes PDF ersetzt kein unterschriebenes Original.
+5. Erst nach verbindlichem Abschluss „Abschluss erfassen“ wählen. Das setzt den Kontakt auf „Gewonnen“. Termine bleiben erhalten. Offene Verträge sind über das Dashboard erreichbar.
+
+Der mobile Test in test/agreement.py verwendet eine leere lokale Testdatenbank, CRM_PORT und APP_PASSWORD sowie Chromium, Playwright und pdftotext.

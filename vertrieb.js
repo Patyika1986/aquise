@@ -212,7 +212,7 @@ function activity(i, k = -1) {
       db.contacts[i] = x;
       outcomeFilter = "";
       if (page === 0) scope = "Offen";
-      commit();
+      commit(x);
     },
     create ? "Eintrag speichern" : "Änderungen speichern",
   );
@@ -256,7 +256,7 @@ function activity(i, k = -1) {
 function focusSales(choice) {
   salesFilter = choice;
   sourceChoice = "Alle Quellen";
-  go(5);
+  jump(5, "salesResults");
 }
 function attention() {
   const missing = db.contacts.filter(missingDate).length,
@@ -292,7 +292,7 @@ function sales() {
     .filter(([key]) => !["Verlauf", "Recherche"].includes(key))
     .map(([key, fn], i) => {
       const a = contacts.filter(fn);
-      return `<button class="${key === salesFilter ? "on" : ""}" onclick="salesFilter=Object.keys(filters)[${Object.keys(filters).indexOf(key)}];render()"><span>${key}</span><b>${a.length}</b><small>${euro(a.reduce((s, c) => s + valueOfDeal(c), 0))}</small></button>`;
+      return `<button class="${key === salesFilter ? "on" : ""}" onclick="salesFilter=Object.keys(filters)[${Object.keys(filters).indexOf(key)} ];render();toSection('salesResults')"><span>${key}</span><b>${a.length}</b><small>${euro(a.reduce((s, c) => s + valueOfDeal(c), 0))}</small></button>`;
     })
     .join("");
   const tally = new Map();
@@ -305,8 +305,8 @@ function sales() {
  <div class="deals">${summary}</div>
  <p><b>Abschlussquote ${fraction}</b> · ${won.length} gewonnen von ${won.length + lost.length} gewonnenen und beendeten Kontakten. Kontaktsperren bleiben außen vor.</p>
  ${lost.length ? `<details><summary>Absagegründe</summary>${Array.from(tally, ([reason, n]) => `<p>${esc(reason)} · ${n}</p>`).join("")}</details>` : ""}
- <div class="tools"><button onclick="salesFilter='Recherche';render()">Recherche · ${contacts.filter(filters.Recherche).length}</button><button class="${salesFilter === "Verlauf" ? "on" : ""}" onclick="salesFilter='Verlauf';render()">Verlauf aller Kontakte</button></div></section>
- <section><h2>${esc(salesFilter)}</h2>${
+ <div class="tools"><button onclick="salesFilter='Recherche';render();toSection('salesResults')">Recherche · ${contacts.filter(filters.Recherche).length}</button><button class="${salesFilter === "Verlauf" ? "on" : ""}" onclick="salesFilter='Verlauf';render();toSection('salesResults')">Verlauf aller Kontakte</button></div></section>
+ <section id="salesResults"><h2>${esc(salesFilter)}</h2>${
    salesFilter === "Verlauf"
      ? `<div class="tools"><input type="search" id="journalQuery" value="${esc(journalSearch)}" placeholder="Firma oder Stichwort" oninput="journalSearch=this.value;drawJournal()"><label><input type="checkbox" ${journalOnly ? "checked" : ""} onchange="journalOnly=this.checked;drawJournal()"> Nur angeheftete</label></div><div id="journal"></div>`
      : selected

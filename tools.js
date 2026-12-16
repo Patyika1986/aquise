@@ -2,7 +2,7 @@ let inboxRows = [],
   candidates = [];
 function intake() {
   return `<section><h2>Website-Anfragen</h2><p>Ungeprüfte Eingänge von peters-digital-factory.de. Angaben vor der Übernahme prüfen. Nach 30 Tagen wird die Eingangskopie gelöscht.</p><button onclick="loadInbox()">Aktualisieren</button><div class="entries" id="inboxList">Lädt …</div></section>
- <section><h2>Firmenrecherche</h2><div class="grid">${field("sector", "Branche", "Hotel", ["Hotel", "Restaurant", "Bäckerei", "Friseur", "Autowerkstatt", "Zahnarzt"])}${field("area", "Region", "Nürnberg", ["Nürnberg", "Fürth", "Erlangen", "Schwabach"])}</div><div class="tools"><button class="primary" onclick="research()">Betriebe suchen</button><button onclick="mapSearch()">In Google Maps suchen ↗</button></div><small>Öffentliche Einträge von © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkenden</a> über Overpass oder Photon. Keine Kontaktfreigabe. Daten direkt beim Betrieb prüfen.</small>
+ <section id="researchStart"><h2>Firmenrecherche</h2><div class="grid">${field("sector", "Branche", "Hotel", ["Hotel", "Restaurant", "Bäckerei", "Friseur", "Autowerkstatt", "Zahnarzt"])}${field("area", "Region", "Nürnberg", ["Nürnberg", "Fürth", "Erlangen", "Schwabach"])}</div><div class="tools"><button class="primary" onclick="research()">Betriebe suchen</button><button onclick="mapSearch()">In Google Maps suchen ↗</button></div><small>Öffentliche Einträge von © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkenden</a> über Overpass oder Photon. Keine Kontaktfreigabe. Daten direkt beim Betrieb prüfen.</small>
  <h3>Eigene CSV-Datei</h3><p>Bis 200 Zeilen. Spalten mit Komma oder Semikolon trennen.</p><small>Firma, Person, Telefon, E-Mail, Quelle, Leistung, Notiz</small><input type="file" accept=".csv" onchange="readCSV(this.files[0])"><div id="preview"></div></section>`;
 }
 async function loadInbox() {
@@ -72,7 +72,7 @@ function linkLead(j) {
       ),
   );
   c.requestId = id;
-  commit();
+  commit(c);
 }
 const choose = (n) => $("app").querySelector("[name=" + n + "]");
 function mapSearch() {
@@ -169,7 +169,8 @@ function importSelected() {
       n++;
     }
   commit();
-  $("preview").textContent = n + " Kontakte übernommen.";
+  $("preview").innerHTML = n+" Kontakte übernommen. "+db.contacts.slice(db.contacts.length-n).map((c,k)=>`<button onclick="fileView(${db.contacts.length-n+k})">${esc(c.firma)} öffnen</button>`).join("")
+  toSection("preview")
 }
 function connections() {
   return `<section><h2>Erinnerungen</h2><p>Morgens zwischen 7 und 8 Uhr im Winter bzw. 8 und 9 Uhr im Sommer, wenn etwas fällig ist. Keine minutengenauen Alarme. Auf dem iPhone die App in Safari über Teilen zum Home-Bildschirm hinzufügen und dort öffnen.</p><div class="tools"><button class="primary" onclick="pushSetup(true)">Push aktivieren & testen</button><button onclick="pushSetup(false)">Dieses Gerät abmelden</button></div><p id="pushStatus"></p></section>

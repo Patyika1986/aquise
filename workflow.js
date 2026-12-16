@@ -1,13 +1,15 @@
 function contractRows(c, i) {
   return items(c, "contracts")
-    .map(
-      (v, j) =>
-        `<div class="entry"><div class="info"><strong>${esc(v.title)}</strong> · ${euro(+v.fee)} / Monat<small>${esc(pretty(v.start))} bis ${esc(pretty(v.end) || "unbefristet")} · ${esc(v.state)}${v.notice ? " · Kündigungsfrist prüfen am " + esc(pretty(v.notice)) : ""}</small></div><button onclick="contractForm(${i},${j})">Vertrag bearbeiten</button></div>`,
+    .map((v, j) =>
+      v.snapshot
+        ? agreementRow(c, i, v, j)
+        : `<div class="entry"><div class="info"><strong>${esc(v.title)}</strong> · ${euro(+v.fee)} / Monat<small>${esc(pretty(v.start))} bis ${esc(pretty(v.end) || "unbefristet")} · ${esc(v.state)}${v.notice ? " · Kündigungsfrist prüfen am " + esc(pretty(v.notice)) : ""}</small></div><button onclick="contractForm(${i},${j})">Vertrag bearbeiten</button></div>`,
     )
     .join("");
 }
 function contractForm(i, j = -1) {
   const v = items(db.contacts[i], "contracts")[j] || { start: today(), fee: 0 };
+  if (v.snapshot) return agreementView(i, j);
   dialogForm(
     "Vertrag · " + db.contacts[i].firma,
     field("title", "Vertragsbezeichnung", v.title) +
@@ -31,7 +33,11 @@ function contractForm(i, j = -1) {
   );
 }
 function running(v, d) {
-  return v.state !== "Beendet" && v.start <= d && (!v.end || v.end >= d);
+  return (
+    ["Laufend", "Gekündigt"].includes(v.state) &&
+    v.start <= d &&
+    (!v.end || v.end >= d)
+  );
 }
 function privacyForm(i) {
   const c = db.contacts[i];
@@ -71,18 +77,22 @@ function briefing() {
   const posts = (db.posts || []).filter(
     (p) => p.day <= date && p.state !== "Veröffentlicht",
   );
-  return `<section class="tools brief"><button class="on" onclick="go(7)" id="inboxCount">Website-Eingang</button><button onclick="go(6)">${reviews.length} Löschprüfungen · ${notices.length} Vertragsfristen</button><button onclick="go(2)">${posts.length} Beiträge fällig</button><button onclick="go(4)">Push & Kalender</button></section>`;
+  return `<section class="tools brief">${pendingAgreements().length ? "<button onclick=\"jump(6,'contractQueue')\">Offene Verträge · " + pendingAgreements().length + "</button>" : ""}<button class="on" onclick="go(7)" id="inboxCount">Website-Eingang</button><button onclick="jump(6,'dueOffice')">${reviews.length} Löschprüfungen · ${notices.length} Vertragsfristen</button><button onclick="jump(2,'duePosts')">${posts.length} Beiträge fällig</button><button onclick="go(4)">Push & Kalender</button></section>`;
 }
 function office() {
   const { reviews, notices } = reminders(date);
   const clients = db.contacts.filter(
-    (c) => c.phase === "Gewonnen" || items(c, "contracts").length,
+    (c) =>
+      c.phase === "Gewonnen" ||
+      items(c, "contracts").some(
+        (v) => !["Entwurf", "Zur Unterschrift"].includes(v.state),
+      ),
   );
   const recurring = clients
     .flatMap((c) => items(c, "contracts"))
     .filter((v) => running(v, date))
     .reduce((s, v) => s + Number(v.fee), 0);
-  return `<section><h2>Bestandskunden · ${clients.length}</h2><p>${euro(recurring)} monatlich netto aus laufenden Verträgen am Plandatum</p><small>Verträge in der Kontaktakte anlegen. Fällige Prüftermine nach der Prüfung ändern oder leeren.</small>${clients
+  return `${contractQueue()}${offerQueue()}${dueOffice()}<section><h2>Bestandskunden · ${clients.length}</h2><p>${euro(recurring)} monatlich netto aus laufenden Verträgen am Plandatum</p><small>Verträge in der Kontaktakte anlegen. Fällige Prüftermine nach der Prüfung ändern oder leeren.</small>${clients
     .map((c) => {
       const i = db.contacts.indexOf(c);
       return `<h3>${esc(c.firma)} ${notices.includes(i) ? '<span class="badge hot">Frist prüfen</span>' : ""}</h3><button onclick="fileView(${i})">Akte öffnen</button> ${contractRows(c, i)}`;
@@ -194,11 +204,20 @@ function editorial() {
         `<button class="${d === date ? "on" : ""}" onclick="change('${d}')">${d.startsWith(month) ? d.slice(8) : "·"}<small>${list.filter((p) => p.day === d).length || ""}</small></button>`,
     )
     .join("")}</div>
+ <div id="duePosts"><b>Bis zum Plandatum offen</b>${
+   list
+     .filter((p) => p.day <= date && p.state !== "Veröffentlicht")
+     .map(
+       (p) =>
+         `<button onclick="postForm(${p.i})">${esc(pretty(p.day))} · ${esc(p.platform)} · ${esc(p.body.slice(0, 35))}</button>`,
+     )
+     .join("") || " · 0"
+ }</div><h3>Weitere Beiträge im Monat</h3>
  ${list
    .filter(
      (p) =>
-       p.day.startsWith(month) ||
-       (p.day < first && p.state !== "Veröffentlicht"),
+       p.day.startsWith(month) &&
+       (p.day > date || p.state === "Veröffentlicht"),
    )
    .map(
      (p) =>

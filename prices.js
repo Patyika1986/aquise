@@ -75,14 +75,16 @@ function fromPrice(k) {
     .map((c, i) => ({ c, i }))
     .filter((o) => canReach(o.c))
     .sort((a, b) => a.c.firma.localeCompare(b.c.firma, "de"));
+  const create = `<button type="button" onclick="edit(-1,false,'',${k})">Kontakt anlegen</button>`;
   if (!choices.length)
     return popup(
       "Kontakt benötigt",
-      '<p>Bitte zuerst einen aktiven Kontakt anlegen. Gesperrte, beendete und doppelte Kontakte bleiben ausgeblendet.</p><button onclick="edit()">Kontakt anlegen</button>',
+      "<p>Bitte zuerst einen aktiven Kontakt anlegen. Gesperrte, beendete und doppelte Kontakte bleiben ausgeblendet.</p>" +
+        create,
     );
   dialogForm(
     catalog[k].title,
-    `<label>Aktiver Kontakt<select name="client" required><option value="">Kontakt auswählen</option>${choices.map(({ c, i }) => `<option value="${i}">${esc(c.firma)}</option>`).join("")}</select></label><small>Gesperrte, beendete und doppelte Kontakte bleiben ausgeblendet.</small>`,
+    `<label>Aktiver Kontakt<select name="client" required><option value="">Kontakt auswählen</option>${choices.map(({ c, i }) => `<option value="${i}">${esc(c.firma)}</option>`).join("")}</select></label><small>Gesperrte, beendete und doppelte Kontakte bleiben ausgeblendet.</small>${create}`,
     (f) => quoteForm(Number(f.client), -1, k),
     "Zum Angebot",
   );

@@ -71,10 +71,16 @@ function appointment(c) {
     .filter(Boolean)
     .join(" · ");
 }
-function commit() {
+function commit(next = null) {
+  const m = $("modal"),
+    owner = m.open ? m.dataset.owner : "",
+    target = m.dataset.target;
   save();
-  $("modal").close();
+  m.close();
+  continuedCid = next?.cid || "";
   render();
+  const i = owner ? db.contacts.findIndex((c) => c.cid === owner) : -1;
+  if (i >= 0) fileView(i, target);
 }
 function agenda() {
   const events = openEvents(db).sort(byTime);
@@ -104,7 +110,7 @@ function entry(c, scheduled = false) {
   const last = recentTouch(c);
   const phoneAllowed = callable(c);
   return `<div class="entry">${scheduled ? `<div class="slot ${late(c) ? "late" : ""}">${esc(pretty(c.due))} <time>${esc(c.time || "Ganztägig")}</time><small>${esc(c.kind || kinds[0])}</small></div>` : ""}
- <button class="info" onclick="edit(${i})"><strong>${esc(c.firma)}</strong> <span class="badge ${locked ? "stop" : c.phase === "Gewonnen" ? "ok" : ""}">${esc(c.phase)}</span> ${c.priority === "Hoch" ? '<span class="badge hot">Hohe Priorität</span>' : ""}
+ <button class="info" onclick="fileView(${i})"><strong>${esc(c.firma)}</strong> <span class="badge ${locked ? "stop" : c.phase === "Gewonnen" ? "ok" : ""}">${esc(c.phase)}</span> ${c.priority === "Hoch" ? '<span class="badge hot">Hohe Priorität</span>' : ""}
  <small>${esc([c.person, c.phone, c.topic].filter(Boolean).join(" · "))}</small>
  ${c.result ? `<small>Letzter Anruf · ${esc(pretty(c.called))} · ${esc(c.result)}</small>` : ""}
  ${twin ? `<small class="late">Dublettenverdacht · ${esc(twin.firma)} · ${esc(matches(c, twin))}</small>` : ""}
@@ -234,7 +240,8 @@ function historyView(c) {
 }
 function dialogForm(title, content, submit, button = "Speichern") {
   const m = $("modal");
-  m.innerHTML = `<form><div class="row"><h2>${esc(title)}</h2><button type="button" onclick="$('modal').close()">Schließen</button></div>${content}<div class="actions row"><button class="primary">${button}</button><button type="button" onclick="$('modal').close()">Abbrechen</button></div></form>`;
+  enterDetail();
+  m.innerHTML = `<form><div class="row"><h2>${esc(title)}</h2><button type="button" onclick="$('modal').close()">Schließen</button></div>${content}<div class="actions row"><button class="primary">${button}</button><button type="button" onclick="exitDetail()">Abbrechen</button></div></form>`;
   m.querySelector("form").onsubmit = (e) => {
     e.preventDefault();
     submit(Object.fromEntries(new FormData(e.target)));
@@ -256,12 +263,11 @@ function validate(c) {
   if (
     c.due &&
     c.time &&
-    db.contacts.some(
-      (x) =>
-        x !== editingContact &&
-        pending(x) &&
-        x.due === c.due &&
-        x.time === c.time,
+    openEvents(db).some(
+      (t) =>
+        !(t.j < 0 && db.contacts[t.i] === editingContact) &&
+        t.due === c.due &&
+        t.time === c.time,
     )
   )
     return confirm(
@@ -270,11 +276,11 @@ function validate(c) {
   return true;
 }
 let editingContact;
-function edit(i = -1, focus = false, requestId = "") {
+function edit(i = -1, focus = false, requestId = "", pendingPrice = -1) {
   const c = (editingContact = db.contacts[i] || { topic: themes[index()][1] });
   dialogForm(
     i < 0 ? "Kontakt anlegen" : c.firma,
-    `<div class="grid">${field("firma", "Firma *", c.firma)}${field("person", "Ansprechperson", c.person)}${field("phone", "Telefon", c.phone, "tel")}${field("email", "E-Mail", c.email, "email")}${field("topic", "Leistung", c.topic)}${field("source", "Quelle / Plattform", c.source)}${field("phase", "Phase", c.phase, phases)}${field("priority", "Priorität", c.priority, priorities)}${field("permit", "Angeforderter Kontakt", c.permit, ["Keine Freigabe", "Rückruf", "E-Mail", "Beides"])}${field("value", "Angebotswert netto (€)", c.value, "number")}</div>
+    `<div class="grid">${field("firma", "Firma *", c.firma)}${field("person", "Ansprechperson", c.person)}${field("street", "Straße und Hausnummer", c.street)}${field("city", "PLZ und Ort", c.city)}${field("phone", "Telefon", c.phone, "tel")}${field("email", "E-Mail", c.email, "email")}${field("topic", "Leistung", c.topic)}${field("source", "Quelle / Plattform", c.source)}${field("phase", "Phase", c.phase, phases)}${field("priority", "Priorität", c.priority, priorities)}${field("permit", "Angeforderter Kontakt", c.permit, ["Keine Freigabe", "Rückruf", "E-Mail", "Beides"])}${field("value", "Angebotswert netto (€)", c.value, "number")}</div>
  ${dealInputs(c)}${schedule(c)}<label>Bedarf, Quellen und Freigabe mit Datum<textarea rows="5" name="notes">${esc(c.notes)}</textarea></label><small>Eine Terminplanung allein erteilt keine Kontaktfreigabe. Bei Widerspruch Kontaktsperre wählen.</small>
  ${historyView(c)}${i < 0 ? "" : `<button class="danger" type="button" onclick="removeContact(${i})">Kontakt löschen</button>`}`,
     (fields) => {
@@ -327,7 +333,9 @@ function edit(i = -1, focus = false, requestId = "") {
           priorityFilter =
           outcomeFilter =
             "";
-      commit();
+      commit(x);
+      if (i < 0 && pendingPrice >= 0 && canReach(x))
+        quoteForm(db.contacts.indexOf(x), -1, pendingPrice);
     },
   );
   const form = $("modal").querySelector("form");
@@ -537,7 +545,7 @@ function logCall(i) {
       d.m0 = (Number(d.m0) || 0) + 1;
       if (page === 0) scope = "Offen";
       if (page === 1) resultFilter = phaseFilter = "";
-      commit();
+      commit(x);
     },
     "Anruf speichern",
   );

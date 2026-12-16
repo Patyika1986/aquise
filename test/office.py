@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     click("Schließen");a.evaluate("go(5)");check()
     a.select_option(".card select",label="Gewonnen")
     click("Ziel ändern");fill("goal","2000");click("Speichern");check()
-    a.evaluate("fileView(0)");click("＋ Vertrag");fill("title","Service");fill("fee","50");click("Speichern")
+    a.evaluate("fileView(0)");click("Bestehenden Vertrag manuell erfassen");click("＋ Vertrag");fill("title","Service");fill("fee","50");click("Speichern")
     a.evaluate("go(6)");assert "50,00" in a.inner_text("#app")
     click("Frist prüfen");fill("review",a.evaluate("today()"));click("Speichern")
     assert "1 fällig" in a.inner_text("#app")

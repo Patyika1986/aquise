@@ -7,6 +7,7 @@ const cash = (key, label, val = "") =>
   `<label>${label}<input required type="number" step="0.01" min="0" max="9999999" name="${key}" value="${esc(val)}"></label>`;
 function popup(title, body) {
   const m = $("modal");
+  enterDetail();
   m.innerHTML = `<div class="row"><h2>${esc(title)}</h2><button onclick="$('modal').close()">Schließen</button></div>${body}`;
   m.showModal();
   m.scrollTop = 0;
@@ -14,6 +15,8 @@ function popup(title, body) {
 function mutate(i, key, j, value, log) {
   const c = db.contacts[i],
     rows = items(c, key);
+  if (key === "quotes" && j >= 0 && linked(c, rows[j]) >= 0)
+    return alert("Das Angebot gehört zu einem Vertrag und bleibt unverändert.");
   if (!value) {
     if (!confirm("Eintrag entfernen?")) return;
     rows.splice(j, 1);
@@ -75,13 +78,13 @@ function taskForm(i, j = -1) {
     "Termin speichern",
   );
 }
-function fileView(i) {
+function fileView(i, target = "") {
   const c = db.contacts[i],
     ok = canReach(c);
   popup(
     c.firma,
-    `<p>${esc([c.person, c.phone, c.email].filter(Boolean).join(" · "))}</p><div class="tools"><button onclick="edit(${i})">Stammdaten</button><button onclick="activity(${i})">Notiz / Ergebnis</button>${ok ? `<button onclick="mailForm(${i})">E-Mail</button><button class="primary" onclick="quoteForm(${i})">＋ Angebot</button>` : ""}</div>
- <h3>Termine</h3>${ok ? `<button onclick="taskForm(${i})">＋ Aufgabe oder Termin</button>` : "<small>Kontaktaufnahme pausiert</small>"}
+    `${journey(i)}<p>${esc([c.person, c.street, c.city, c.phone, c.email].filter(Boolean).join(" · "))}</p><div class="tools"><button onclick="edit(${i})">Stammdaten</button><button onclick="activity(${i})">Notiz / Ergebnis</button>${ok ? `<button onclick="mailForm(${i})">E-Mail</button><button class="primary" onclick="quoteForm(${i})">＋ Angebot</button>` : ""}</div>
+ <h3 id="fileDates">Termine</h3>${ok ? `<button onclick="taskForm(${i})">＋ Aufgabe oder Termin</button>` : "<small>Kontaktaufnahme pausiert</small>"}
  ${openEvents(db)
    .filter((t) => t.i === i)
    .sort(byTime)
@@ -91,18 +94,14 @@ function fileView(i) {
        : extraEntry(t),
    )
    .join("")}
- <h3>Angebote</h3>${
-   items(c, "quotes")
-     .map(
-       (q, j) =>
-         `<div class="entry"><div class="info">${esc(q.number)} · ${euro(net(q))} netto<small>${esc(q.title)}</small></div><button onclick="downloadQuote(${i},${j})">PDF ↓</button>${ok ? `<button onclick="quoteForm(${i},${j})">Bearbeiten</button>` : ""}<button onclick="mutate(${i},'quotes',${j},null)">Entfernen</button></div>`,
-     )
-     .join("") || "<small>Noch kein Angebot</small>"
- }
- <h3>Verträge</h3><button onclick="contractForm(${i})">＋ Vertrag</button>${contractRows(c, i)}
- <h3>Dokumente</h3><small>PDF, JPEG oder PNG bis 2 MB. Separat in der Datenbank, außerhalb der JSON-Sicherung.</small><input type="file" accept=".pdf,.jpg,.jpeg,.png" onchange="uploadDoc(${i},this.files[0])"><div id="docs">Lädt …</div>
+ <h3 id="offers">Angebote</h3>${offerRows(c, i)}
+ <h3 id="agreements">Verträge</h3>${contractRows(c, i)}<details><summary>Bestehenden Vertrag manuell erfassen</summary><small>Für bereits abgeschlossene Verträge ohne Angebot.</small><button onclick="contractForm(${i})">＋ Vertrag</button></details>
+ <h3 id="documents">Dokumente</h3><small>PDF, JPEG oder PNG bis 2 MB. Separat in der Datenbank, außerhalb der JSON-Sicherung.</small><input type="file" accept=".pdf,.jpg,.jpeg,.png" onchange="uploadDoc(${i},this.files[0])"><div id="docs">Lädt …</div>
  <h3>Datenschutz</h3><button onclick="privacyForm(${i})">${c.review ? "Prüfung am " + esc(pretty(c.review)) : "Löschfrist festlegen"}</button>${historyView(c)}`,
   );
+  fileReturn(i, target);
+  $("modal").dataset.view = "file";
+  if (target) toSection(target);
   listDocs(i);
 }
 const net = (q) =>
@@ -119,20 +118,20 @@ function quoteForm(i, j = -1, selected = -1) {
         uuid().slice(0, 6).toUpperCase(),
       issued: today(),
       until: plusDays(today(), 14),
-      to: [c.firma, c.person].filter(Boolean).join("\n"),
+      to: [c.firma, c.person, c.street, c.city].filter(Boolean).join("\n"),
       title: c.topic,
       setup: c.value || 0,
       monthly: "0",
       months: "0",
     };
-  if (!canReach(c)) return;
+  if (!canReach(c) || (j >= 0 && linked(c, q) >= 0)) return;
   dialogForm(
     "Angebot erstellen",
     priceSelector() +
       `<div class="grid">${field("number", "Angebotsnummer", q.number)}${field("issued", "Datum", q.issued, "date")}${field("until", "Gültig bis", q.until, "date")}${field("title", "Projekt", q.title)}</div>` +
       box("to", "Empfänger und Anschrift", q.to, 3) +
       box("scope", "Leistungen, Übergabe und Zahlungsbedingungen", q.scope) +
-      `<div class="grid">${cash("setup", "Einmalig netto (€)", q.setup)}${cash("monthly", "Monatlich netto (€)", q.monthly)}${field("months", "Berechnete Monate", q.months, "number")}</div><p id="quoteTotal"></p><small>Der Gesamtwert ersetzt den Wert der Verkaufschance. Die Phase bleibt unverändert. Download danach unter Akte → Angebote.</small>`,
+      `<div class="grid">${cash("setup", "Einmalig netto (€)", q.setup)}${cash("monthly", "Monatlich netto (€)", q.monthly)}${field("months", "Berechnete Monate", q.months, "number")}</div><p id="quoteTotal"></p><small>Der Gesamtwert ersetzt den Wert der Verkaufschance. Die Phase bleibt unverändert. Danach kannst du das PDF laden oder einen Vertrag erstellen.</small>`,
     async (f) => {
       delete f.pack;
       delete f.basis;
@@ -168,6 +167,7 @@ function quoteForm(i, j = -1, selected = -1) {
       )
         return alert("Angebotsnummer bereits vergeben.");
       c.value = String(net(f));
+      fileReturn(i, "offer-" + (j < 0 ? items(c, "quotes").length : j));
       mutate(
         i,
         "quotes",
@@ -262,9 +262,9 @@ async function uploadDoc(i, file) {
   };
   reader.readAsDataURL(file);
 }
-function mailForm(i) {
+function mailForm(i, j = -1) {
   const c = db.contacts[i],
-    q = items(c, "quotes").at(-1);
+    q = items(c, "quotes").at(j);
   if (!canReach(c)) return;
   const templates = [
     [
@@ -322,6 +322,12 @@ function mailForm(i) {
       body +
       "\n\nFreundliche Grüße\nPeter Lakatos\nPeters Digital Factory\nhttps://peters-digital-factory.de\n+49 176 42794462";
   };
+  if (j >= 0) tpl.selectedIndex = 1;
+  if ($("modal").dataset.owner)
+    $("modal").insertAdjacentHTML(
+      "beforeend",
+      '<button onclick="exitDetail()">Zurück zur Akte</button>',
+    );
   tpl.onchange();
   $("openMail").onclick = async () => {
     if (!allowed || dirty || blocked || busy)

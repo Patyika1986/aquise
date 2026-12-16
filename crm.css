@@ -505,8 +505,138 @@ details summary {
     font-size: 12px;
   }
 }
-@media(max-width:800px){
- .priceitem{position:relative;grid-template-columns:1fr}
- .priceitem summary strong{padding-right:84px;min-height:26px}
- .priceitem button{position:absolute;top:8px;right:0}
+@media (max-width: 800px) {
+  .priceitem {
+    position: relative;
+    grid-template-columns: 1fr;
+  }
+  .priceitem summary strong {
+    padding-right: 84px;
+    min-height: 26px;
+  }
+  .priceitem button {
+    position: absolute;
+    top: 8px;
+    right: 0;
+  }
+}
+.steps {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.steps span {
+  flex: 1;
+  text-align: center;
+  padding: 8px 4px;
+  color: #58657d;
+  background: #f3f5fc;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.steps .current {
+  color: white;
+  background: #5542d9;
+}
+.nextAction,
+.recap {
+  padding: 14px;
+  background: #f0f4ff;
+  border: 1px solid #dfe6fe;
+  border-radius: 14px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.nextAction > div:first-child {
+  flex: 1;
+  min-width: 145px;
+}
+.recap p {
+  margin: 8px 0;
+}
+.recap b {
+  color: #273b88;
+}
+dialog [hidden] {
+  display: none !important;
+}
+dialog legend {
+  font-weight: 700;
+  color: #4935be;
+}
+dialog fieldset {
+  min-width: 0;
+}
+dialog .task input[type="checkbox"] {
+  width: auto;
+  flex-shrink: 0;
+}
+dialog .task {
+  flex-wrap: nowrap;
+}
+dialog h2,
+dialog p,
+.entry,
+#duePosts button {
+  overflow-wrap: anywhere;
+}
+dialog [id],
+section[id],
+#duePosts {
+  scroll-margin: 15px;
+}
+.offerRow .tools {
+  width: 100%;
+}
+#duePosts {
+  margin: 1em 0;
+  display: grid;
+  gap: 6px;
+}
+#duePosts button {
+  text-align: left;
+}
+#contractQueue .entry {
+  margin-top: 8px;
+}
+@media (max-width: 600px) {
+  dialog {
+    padding: 14px;
+  }
+  dialog fieldset {
+    padding: 10px;
+    margin: 10px 0;
+  }
+  dialog .steps span {
+    font-size: 11px;
+  }
+  dialog .recap {
+    padding: 10px;
+  }
+}
+.planline {
+  padding-bottom: 12px;
+}
+.planline label.task {
+  padding-bottom: 7px;
+}
+.planline button {
+  margin-left: 34px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+#offerQueue .entry {
+  margin-top: 9px;
+}
+dialog form:has(#wizard) .actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 6px;
+  bottom: -12px;
+}
+dialog form:has(#wizard) .actions button {
+  font-size: 13px;
+  padding: 8px 11px;
 }

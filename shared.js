@@ -78,3 +78,34 @@ globalThis.openEvents = function (data) {
           ),
   );
 };
+
+// Billing periods start on the agreed day. For missing anniversaries use month end.
+globalThis.periodEnd = function (start, months) {
+  if (!start || !Number.isInteger(+months) || +months <= 0 || +months > 600)
+    return "";
+  const [y, m, d] = start.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m + Number(months), 0));
+  const result =
+    d > last.getUTCDate()
+      ? last
+      : new Date(Date.UTC(y, m - 1 + Number(months), d - 1));
+  return result.toISOString().slice(0, 10);
+};
+globalThis.agreementMoney = function (q) {
+  const once = Math.round(+q.setup * 100),
+    monthly = Math.round(+q.monthly * 100);
+  const total = once + monthly * Number(q.months),
+    tax = Math.round((total * 19) / 100);
+  return { once, monthly, total, tax, gross: total + tax };
+};
+globalThis.agreementValid = function (q) {
+  const { once, monthly, total } = agreementMoney(q);
+  return (
+    [once, monthly, total].every((n) => Number.isSafeInteger(n) && n >= 0) &&
+    total > 0 &&
+    Number.isInteger(+q.months) &&
+    +q.months >= 0 &&
+    +q.months <= 600 &&
+    (!monthly || +q.months > 0)
+  );
+};

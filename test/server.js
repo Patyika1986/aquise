@@ -23,6 +23,8 @@ export function server() {
         "/shared.js",
         "/office.js",
         "/prices.js",
+        "/agreements.js",
+        "/journey.js",
         "/workflow.js",
         "/tools.js",
         "/csv.js",
