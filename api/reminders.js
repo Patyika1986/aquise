@@ -1,3 +1,4 @@
+import { monitor } from "../lib/service.js";
 import { database } from "./sync.js";
 import { remind } from "../lib/extras.js";
 export default async function handler(req, res) {
@@ -12,7 +13,12 @@ export default async function handler(req, res) {
     res.statusCode = 403;
     return res.end();
   }
-  await remind(await database());
+  const pool = await database();
+  const claim = await pool.query(
+    "INSERT INTO crm_settings VALUES('scan',to_jsonb(current_date)) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE crm_settings.v<>excluded.v RETURNING k",
+  );
+  const warnings = claim.rowCount ? await monitor(pool) : 0;
+  await remind(pool, warnings);
   res.statusCode = 204;
   res.end();
 }

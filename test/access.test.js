@@ -24,13 +24,16 @@ test("Nur Testdatenbank auf localhost verwenden", async (t) => {
       body: JSON.stringify({ action, ...body }),
     });
   assert.equal((await call("read")).status, 503);
-  assert.deepEqual((await (await call("read")).json()).issues, ["APP_PASSWORD fehlt."]);
+  assert.deepEqual((await (await call("read")).json()).issues, [
+    "APP_PASSWORD fehlt.",
+  ]);
   process.env.APP_PASSWORD = "short";
   assert.match((await (await call("read")).json()).issues[0], /16 Zeichen/);
   const password = (process.env.APP_PASSWORD = randomBytes(24).toString("hex"));
   assert.equal((await call("read")).status, 401);
   assert.equal((await call("write")).status, 401);
-  assert.equal((await call("agreement")).status, 401);
+  for (const name of ["agreement", "finance", "site", "assistant", "aiStatus"])
+    assert.equal((await call(name)).status, 401);
   assert.equal((await call("login", { password: "abc" })).status, 401);
   assert.equal((await call("login", { password }, "")).status, 403);
   const login = await call("login", { password });

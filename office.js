@@ -84,6 +84,7 @@ function fileView(i, target = "") {
   popup(
     c.firma,
     `${journey(i)}<p>${esc([c.person, c.street, c.city, c.phone, c.email].filter(Boolean).join(" · "))}</p><div class="tools"><button onclick="edit(${i})">Stammdaten</button><button onclick="activity(${i})">Notiz / Ergebnis</button>${ok ? `<button onclick="mailForm(${i})">E-Mail</button><button class="primary" onclick="quoteForm(${i})">＋ Angebot</button>` : ""}</div>
+ ${ok ? `<button onclick="startCoach(${i})">Assistent</button>` : ""}<details><summary>Projekte, Zeit und Website</summary>${projectRows(i)}${clientTools(i)}</details>
  <h3 id="fileDates">Termine</h3>${ok ? `<button onclick="taskForm(${i})">＋ Aufgabe oder Termin</button>` : "<small>Kontaktaufnahme pausiert</small>"}
  ${openEvents(db)
    .filter((t) => t.i === i)

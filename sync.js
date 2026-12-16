@@ -10,7 +10,7 @@ async function api(action, extra = {}) {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Aquise": "1" },
     body: JSON.stringify({ action, protectionVersion: 2, ...extra }),
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(action === "assistant" ? 30000 : 16000),
   });
   const result = await response.json();
   if (!response.ok)
@@ -106,8 +106,16 @@ async function refresh() {
       !document.querySelector("#preview input")
     )
       loadInbox();
-    if (!active || result.revision !== revision) {
+    if (
+      !active ||
+      result.revision !== revision ||
+      result.rev !== ledgerRev ||
+      JSON.stringify(result.checks) !== JSON.stringify(siteChecks)
+    ) {
       if (!dirty) {
+        siteChecks = result.checks || {};
+        ledgerRev = result.rev;
+        ledger = result.ledger;
         revision = result.revision;
         db = result.payload || { start: today(), contacts: [], days: {} };
         const upgrade = [...db.contacts, ...(db.trash || [])].some(

@@ -88,11 +88,12 @@ function agenda() {
     Offen: events.filter((c) => c.due <= date),
     Überfällig: events.filter(late),
     "Am Plandatum": events.filter((c) => c.due === date),
+    Rückrufe: events.filter((t) => t.due === date && t.kind === "Rückruf"),
     Danach: events.filter((c) => c.due > date),
   };
   const due = groups[scope];
   const calls = groups["Am Plandatum"].filter((c) => c.kind === "Rückruf");
-  return `<section class="agenda"><div class="row"><div><h2>Termine & Rückrufe</h2><small>${pretty(date)} · ${calls.length} Rückrufe an diesem Tag · Offen umfasst alle Termine bis einschließlich Plandatum.</small></div><button class="primary" onclick="edit()">＋ Kontakt anlegen</button></div>
+  return `<section id="appointments" class="agenda"><div class="row"><div><h2>Termine & Rückrufe</h2><small>${pretty(date)} · ${calls.length} Rückrufe an diesem Tag · Offen umfasst alle Termine bis einschließlich Plandatum.</small></div><button class="primary" onclick="edit()">＋ Kontakt anlegen</button></div>
  <div class="metrics">${Object.entries(groups)
    .map(
      ([k, a]) =>
@@ -280,7 +281,8 @@ function edit(i = -1, focus = false, requestId = "", pendingPrice = -1) {
   const c = (editingContact = db.contacts[i] || { topic: themes[index()][1] });
   dialogForm(
     i < 0 ? "Kontakt anlegen" : c.firma,
-    `<div class="grid">${field("firma", "Firma *", c.firma)}${field("person", "Ansprechperson", c.person)}${field("street", "Straße und Hausnummer", c.street)}${field("city", "PLZ und Ort", c.city)}${field("phone", "Telefon", c.phone, "tel")}${field("email", "E-Mail", c.email, "email")}${field("topic", "Leistung", c.topic)}${field("source", "Quelle / Plattform", c.source)}${field("phase", "Phase", c.phase, phases)}${field("priority", "Priorität", c.priority, priorities)}${field("permit", "Angeforderter Kontakt", c.permit, ["Keine Freigabe", "Rückruf", "E-Mail", "Beides"])}${field("value", "Angebotswert netto (€)", c.value, "number")}</div>
+    `<div class="grid">${field("firma", "Firma *", c.firma)}${field("person", "Ansprechperson", c.person)}${field("street", "Straße und Hausnummer", c.street)}${field("city", "PLZ und Ort", c.city)}${field("phone", "Telefon", c.phone, "tel")}${field("email", "E-Mail", c.email, "email")}${field("sector", "Branche", c.sector)}${field("need", "Konkreter Bedarf", c.need)}${field("topic", "Leistung", c.topic)}${field("source", "Quelle / Plattform", c.source)}${field("phase", "Phase", c.phase, phases)}${field("priority", "Priorität", c.priority, priorities)}${field("permit", "Angeforderter Kontakt", c.permit, ["Keine Freigabe", "Rückruf", "E-Mail", "Beides"])}${field("value", "Angebotswert netto (€)", c.value, "number")}</div>
+ <details><summary>Frühere Abrechnungen</summary>${field("billedThrough", "Alle Leistungen extern abgerechnet bis einschließlich", c.billedThrough, "date")}<small>Unterdrückt Abrechnungsvorschläge bis zu diesem Datum für alle Verträge dieses Kunden.</small></details>
  ${dealInputs(c)}${schedule(c)}<label>Bedarf, Quellen und Freigabe mit Datum<textarea rows="5" name="notes">${esc(c.notes)}</textarea></label><small>Eine Terminplanung allein erteilt keine Kontaktfreigabe. Bei Widerspruch Kontaktsperre wählen.</small>
  ${historyView(c)}${i < 0 ? "" : `<button class="danger" type="button" onclick="removeContact(${i})">Kontakt löschen</button>`}`,
     (fields) => {

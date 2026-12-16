@@ -37,7 +37,7 @@ function offerRows(c, i) {
         return `<div class="entry offerRow" id="offer-${j}"><div class="info"><strong>${esc(q.title)}</strong><small>${esc(q.number)} · ${euro(net(q))} netto · ${q.until < today() ? "abgelaufen" : "gültig bis " + esc(pretty(q.until))}</small></div>
  <div class="tools"><button onclick="downloadQuote(${i},${j})">PDF ↓</button>
  ${k >= 0 ? `<button class="on" onclick="agreementView(${i},${k})">Vertrag öffnen</button>` : live ? `<button class="primary" onclick="agreementForm(${i},${j})">Vertrag erstellen</button><button onclick="quoteForm(${i},${j})">Bearbeiten</button>` : ""}
- ${live ? `<button onclick="mailForm(${i},${j})">E-Mail zum Angebot</button>` : ""}
+ ${live ? `<button onclick="mailForm(${i},${j})">E-Mail zum Angebot</button><button onclick="dispatchQuote(${i},${j})">Versand / Antwort</button>` : ""}
  ${k < 0 ? `<button class="danger" onclick="mutate(${i},'quotes',${j},null)">Entfernen</button>` : ""}</div></div>`;
       })
       .reverse()
@@ -246,7 +246,7 @@ function agreementView(i, k) {
      ? `<div class="recap"><b>${draft ? "PDF prüfen und zur Unterschrift freigeben" : "Unterschrift ausstehend"}</b><p>${draft ? "Die Freigabe fixiert die Vertragsdaten. Es wird nichts verschickt." : "Vertrags-PDF herunterladen und separat unterzeichnen lassen. Erst danach den Abschluss dokumentieren."}</p>
  ${ok ? (draft ? `<button onclick="changeAgreement(${i},${k},'Zur Unterschrift')">Zur Unterschrift freigeben</button>` : `<button class="primary" onclick="confirmAgreement(${i},${k})">Abschluss erfassen</button>`) : "<small>Kontaktaufnahme pausiert.</small>"}
  <button onclick="changeAgreement(${i},${k},'Verworfen')">Verwerfen</button></div>`
-     : `<div class="tools"><button onclick="manageAgreement(${i},${k})">Status und Fristen</button><button onclick="fileView(${i},'documents')">Unterschrift ablegen</button></div>`
+     : `<div class="tools"><button onclick="manageAgreement(${i},${k})">Status und Fristen</button><button onclick="fileView(${i},'documents')">Unterschrift ablegen</button><button onclick="openContractProject(${i},${k})">Zum Projekt</button><button onclick="openContractBill(${i},${k})">Zur Abrechnung</button></div>`
  }
  <button onclick="fileView(${i},'agreements')">Zur Kundenakte</button>`,
   );

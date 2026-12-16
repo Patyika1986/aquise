@@ -358,7 +358,7 @@
         "Social Media",
         "Gesprächsskripte",
         "Daten",
-        "Vertrieb","Büro","Eingang","Preise",
+        "Vertrieb","Büro","Eingang","Preise","Finanzen","Projekte","Assistent",
       ];
     let db = {
         start: today(),
@@ -540,7 +540,7 @@
       duplicateSet=duplicates();
       $("nav").innerHTML =
         "<strong><i>↗</i>Peters Digital Factory</strong>" +
-        [0, 1, 7, 5, 8, 6, 2, 3, 4]
+        [0, 1, 7, 5, 8, 6, 2, 3, 4, 10, 9, 11]
           .map(
             (i) =>
               '<button class="' +
@@ -558,9 +558,9 @@
         '</h1><div class="row"><button onclick="shift(-1)" aria-label="Vortag">‹</button><input type="date" aria-label="Plandatum" value="' +
         date +
         '" onchange="change(this.value)"><button onclick="shift(1)" aria-label="Folgetag">›</button><button onclick="change(today())">Heute</button></div></div>' +
-        (workDate&&page!==0?'<button class="on" onclick="backToPlan()">← Zum Tagesplan vom '+pretty(workDate)+'</button>':"")+'<div id="continueHere"></div>' + [plan, contacts, social, guide, data, sales, office, intake, pricePage][page]();
+        (workDate&&page!==0?'<button class="on" onclick="backToPlan()">← Zum Tagesplan vom '+pretty(workDate)+'</button>':"")+'<div id="continueHere"></div>' + [plan, contacts, social, guide, data, sales, office, intake, pricePage,finance,projects,coach][page]();
       if(continuedCid)resumeContact(db.contacts.findIndex(c=>c.cid===continuedCid));
-      if(page===8)drawPrices();
+      if(page===8)drawPrices();if(page===11)aiStatus();
       if (page === 1) renderContacts();
       if(page===7||page===0)loadInbox();
       if ($("journal")) drawJournal();
@@ -613,7 +613,7 @@
       ];
       let done = tasks.filter((_, i) => d[i]).length,
         pc = Math.round((done / 6) * 100);
-      return `${briefing()}${agenda()}<section class="hero row"><div><small>DEIN FOKUS · ${short ? 2 : 3} STUNDEN · ${done} / 6 ERLEDIGT</small><h1>${t[0]} · ${t[1]}</h1><p>${t[2]}</p><button onclick="theme=index();jump(2,'videoScripts')">Zum Videoskript ↗</button></div><div class="ring" style="--p:${pc}%"><b>${pc}%</b></div></section>
+      return `${executive()}${briefing()}${agenda()}<section class="hero row"><div><small>DEIN FOKUS · ${short ? 2 : 3} STUNDEN · ${done} / 6 ERLEDIGT</small><h1>${t[0]} · ${t[1]}</h1><p>${t[2]}</p><button onclick="theme=index();jump(2,'videoScripts')">Zum Videoskript ↗</button></div><div class="ring" style="--p:${pc}%"><b>${pc}%</b></div></section>
 <article><section id="dailyPlan"><div class="row"><h2>Deine Aufgaben</h2><button onclick="day().short=!day().short;save();render()">Auf ${short ? 3 : 2} Std. wechseln</button></div>${tasks.map(([a, b], i) => `<div class="planline"><label class="task"><input type="checkbox" ${d[i] ? "checked" : ""} onchange="day()[${i}]=this.checked;save();render()"><span><b>${a}</b><small>${b}</small></span><em>${mins[i]} min</em></label><button class="on" onclick="openTask(${i})">${taskDestinations[i]} →</button></div>`).join("")}<button onclick="go(3)">Telefon- und E-Mail-Vorlagen →</button></section>
 <aside><section id="balance"><h2>Tagesbilanz</h2><small>Nur Anrufe werden automatisch gezählt. Weitere Ergebnisse bitte selbst eintragen.</small>${["Telefonate", "E-Mails", "Erstgespräche", "Angebote", "Aufträge"].map((x, i) => `<label class="row">${x}<input style="width:82px" type="number" min="0" value="${Number(d["m" + i]) || 0}" onchange="this.value=day()['m${i}']=Math.max(0,Math.floor(+this.value));save();render()"></label>`).join("")}<p>Letzte 7 Tage bis Plandatum</p>${[2, 3, 4].map((k, i) => ["Gespräche", "Angebote", "Aufträge"][i] + " " + Object.entries(db.days).reduce((a, [v, o]) => a + (v <= date && Date.parse(date) - Date.parse(v) < 604800000 ? Number(o["m" + k]) || 0 : 0), 0) + " / " + [3, 2, 1][i]).join("<br>")}<small>Testziele für den Start. Nach vier Wochen anpassen.</small></section></aside></article>`;
     }
@@ -675,7 +675,7 @@ https://peters-digital-factory.de/impressum.html</p>
 <section><h2>Deine Website · zuerst umsetzen</h2><p>1. Verlinke aus jedem Beitrag direkt zur passenden Leistung. Die Startseite bietet viele Wege. Stelle deine zwei Reinigungsreferenzen und Zimmerplan weiter oben vor.</p><p>2. Teste eine eigene Einstiegsseite mit „Webseiten und Einsatzplanung für Reinigungsfirmen aus Nürnberg“ und einem Button „Meine Webseite prüfen lassen“. Zeige neben dem Button einen konkreten Beispielablauf.</p><p>3. Reguläre Websitepreise (für Einstiegspreise siehe „Preise“). Unterscheide die Modernisierung eines geeigneten Onepagers für 199 € netto einmalig vom Neubau mit 299 € Einrichtung und 24 × 50 € netto. Google-Profil ab 249 € netto Einrichtung separat anbieten. Bei Anwendungen zuerst einen Ablauf skizzieren.</p><p>4. Ergänze im Anfrageformular optional den gewünschten Kontaktweg und die Quelle. Verlinke aktive Profile neben TikTok. Prüfe jeden Sonntag, welcher Kanal Gespräche und Aufträge gebracht hat.</p><a target="_blank" rel="noopener" href="https://peters-digital-factory.de/referenz.html">Referenzen öffnen ↗</a></section>`;
     }
     function data() {
-      return connections()+'<section id="backupSection"><h2>Lokale Sicherung</h2><p>Die Datenbank synchronisiert alle angemeldeten Geräte. Warte vor dem Schließen auf „Synchronisiert“. Nutze ein geschütztes Gerät und bewahre die unverschlüsselte JSON-Datei sicher auf. Nur eigene Sicherungen importieren. Dokumentdateien, Website-Eingang und Verbindungen sind separat gespeichert. Eine Wiederherstellung entfernt Dokumente zu nicht mehr vorhandenen Akten.</p><button class="primary" onclick="backup()">Sicherung herunterladen</button><h3>Wiederherstellen</h3><input type="file" accept=".json" onchange="restore(this.files[0])"></section>';
+      return connections()+'<section id="backupSection"><h2>Lokale Sicherung</h2><p>Die Datenbank synchronisiert alle angemeldeten Geräte. Warte vor dem Schließen auf „Synchronisiert“. Nutze ein geschütztes Gerät und bewahre die unverschlüsselte JSON-Datei sicher auf. Nur eigene Sicherungen importieren. Rechnungen, Zahlungen, Ausgaben, automatische Website-Prüfungen, Dokumentdateien, Website-Eingang und Verbindungen sind separat gespeichert. Eine Wiederherstellung entfernt Dokumente zu nicht mehr vorhandenen Akten.</p><button class="primary" onclick="backup()">Sicherung herunterladen</button><h3>Wiederherstellen</h3><input type="file" accept=".json" onchange="restore(this.files[0])"></section>';
     }
     function backup() {
       let a = document.createElement("a");
@@ -742,5 +742,5 @@ https://peters-digital-factory.de/impressum.html</p>
   <script src="/crm.js"></script>
   <script src="/vertrieb.js"></script>
   <script src="/schutz.js"></script>
-  <script src="/journey.js"></script><script src="/agreements.js"></script><script src="/sync.js"></script>
+  <script src="/journey.js"></script><script src="/agreements.js"></script><script src="/finance.js"></script><script src="/projects.js"></script><script src="/coach.js"></script><script src="/management.js"></script><script src="/sync.js"></script>
 </html>

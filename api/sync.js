@@ -1,3 +1,5 @@
+import { assistant, inspect } from "../lib/service.js";
+import { financeAction } from "../lib/billing.js";
 import { schema, extra } from "../lib/extras.js";
 import { Pool } from "pg";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
@@ -13,7 +15,10 @@ export async function database() {
   init ??= pool
     .query(
       `${schema}
-CREATE TABLE IF NOT EXISTS aquise_state (id int primary key, revision int not null, payload jsonb);
+CREATE TABLE IF NOT EXISTS crm_checks(cid text, day date, site text, result jsonb, primary key(cid,day));
+CREATE TABLE IF NOT EXISTS crm_ledger(id int primary key,rev int not null,ledger jsonb not null);
+ INSERT INTO crm_ledger VALUES(1,0,'{"bills":[],"costs":[]}') ON CONFLICT DO NOTHING;
+ CREATE TABLE IF NOT EXISTS aquise_state (id int primary key, revision int not null, payload jsonb);
  CREATE TABLE IF NOT EXISTS aquise_sessions (token text primary key, expires timestamptz not null);
  CREATE TABLE IF NOT EXISTS aquise_limits (client text primary key, attempts int not null, expires timestamptz not null);
  INSERT INTO aquise_state VALUES(1,0,null) ON CONFLICT DO NOTHING`,
@@ -114,9 +119,23 @@ export default async function handler(req, res) {
     if (action === "read")
       return send(
         200,
-        (await db.query("SELECT revision,payload FROM aquise_state WHERE id=1"))
-          .rows[0],
+        (
+          await db.query(
+            "SELECT revision,payload,rev,ledger,coalesce((select jsonb_object_agg(cid,checks) from (select cid,jsonb_agg(result order by day desc) checks from crm_checks join lateral jsonb_array_elements(aquise_state.payload->'contacts') c on c->>'cid'=cid and c->>'site'=site and c->>'monitor'='on' group by cid) s),'{}') checks FROM aquise_state CROSS JOIN crm_ledger WHERE aquise_state.id=1 AND crm_ledger.id=1",
+          )
+        ).rows[0],
       );
+    if (action === "assistant") return await assistant(req.body, send);
+    if (action === "aiStatus")
+      return send(200, { enabled: !!process.env.OPENAI_API_KEY });
+    if (action === "site") {
+      try {
+        return send(200, await inspect(req.body.site));
+      } catch {
+        return send(422);
+      }
+    }
+    if (action === "finance") return await financeAction(db, req.body, send);
     if (action !== "write") return await extra(db, req.body, send);
     if (
       !Number.isInteger(revision) ||
@@ -134,6 +153,7 @@ export default async function handler(req, res) {
     const updated = await db.query(
       `WITH saved AS (UPDATE aquise_state SET payload=$1,revision=revision+1 WHERE id=1 AND revision=$2 RETURNING revision,payload),
  accepted AS (DELETE FROM crm_inbox d USING saved WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(saved.payload->'contacts') c WHERE c->>'requestId'=d.id)),
+ old_checks AS (DELETE FROM crm_checks t USING saved WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(saved.payload->'contacts') c WHERE c->>'cid'=t.cid AND c->>'monitor'='on' AND c->>'site'=t.site)),
  purged AS (DELETE FROM crm_docs d USING saved WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements((saved.payload->'contacts')||coalesce(saved.payload->'trash','[]'::jsonb)) c WHERE c->>'cid'=d.cid))
  SELECT revision FROM saved`,
       [json, revision],

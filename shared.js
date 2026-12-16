@@ -109,3 +109,67 @@ globalThis.agreementValid = function (q) {
     (!monthly || +q.months > 0)
   );
 };
+
+// Amounts in integer cents. One billable unit per contract and service period.
+globalThis.billable = function (data, ledger, asOf) {
+  const result = [],
+    used = new Set(ledger.bills.map((b) => b.key));
+  data.contacts.forEach((c, i) =>
+    items(c, "contracts").forEach((v, j) => {
+      if (
+        !["Laufend", "Gekündigt", "Beendet"].includes(v.state) ||
+        !v.start ||
+        v.start > asOf ||
+        (v.end && v.end < v.start)
+      )
+        return;
+      let q = {};
+      try {
+        q = JSON.parse(v.snapshot || "{}");
+      } catch {
+        return;
+      }
+      const ref = v.number || v.billId || [c.cid, v.start, v.title].join("|");
+      function add(part, from, to, fee) {
+        const key = JSON.stringify([ref, part]);
+        if (
+          !(c.billedThrough && to <= c.billedThrough) &&
+          !used.has(key) &&
+          fee > 0 &&
+          Number.isSafeInteger(fee)
+        )
+          result.push({
+            key,
+            from,
+            to,
+            fee,
+            i,
+            j,
+            part,
+            title: v.title,
+            ref: v.number || "",
+          });
+      }
+      if (q.setup) add("Einmalig", v.start, v.start, Math.round(100 * q.setup));
+      if (!+v.fee || (v.state === "Beendet" && !v.end)) return;
+      for (let n = 1; n <= 600; n++) {
+        const to = periodEnd(v.start, n);
+        if (to > asOf || (v.end && to > v.end)) break;
+        const from =
+          n === 1
+            ? v.start
+            : new Date(Date.parse(periodEnd(v.start, n - 1)) + 86400000)
+                .toISOString()
+                .slice(0, 10);
+        add("Rate " + n, from, to, Math.round(100 * v.fee));
+      }
+    }),
+  );
+  return result.sort((a, b) => a.to.localeCompare(b.to));
+};
+globalThis.balanceDue = (b) =>
+  b.gross - b.payments.reduce((sum, p) => sum + p.amount, 0);
+globalThis.validIban = (s) => {
+  if (!/^DE\d{20}$/.test(s)) return false;
+  return BigInt(s.slice(4) + "1314" + s.slice(2, 4)) % 97n === 1n;
+};

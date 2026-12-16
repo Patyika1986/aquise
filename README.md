@@ -88,3 +88,25 @@ Der Browser-Test in test/crm.py benötigt Playwright, Chromium und eine leere lo
 5. Erst nach verbindlichem Abschluss „Abschluss erfassen“ wählen. Das setzt den Kontakt auf „Gewonnen“. Termine bleiben erhalten. Offene Verträge sind über das Dashboard erreichbar.
 
 Der mobile Test in test/agreement.py verwendet eine leere lokale Testdatenbank, CRM_PORT und APP_PASSWORD sowie Chromium, Playwright und pdftotext.
+
+## Tagessteuerung, Projekte und Vertrieb
+
+Das Dashboard schlägt zuerst fällige Termine und Prüfungen vor. „Tagesplan vorziehen“ schaltet für das gewählte Datum zu den sechs Arbeitsblöcken um. Die Zielquote folgt dem gewonnenen Auftragswert im Vertrieb. Raten, tatsächliche Zahlungseingänge und offene Rechnungsbeträge laufen separat.
+
+Unter Kontakte in der Akte Branche, Bedarf und angeforderten Kontakt mit Nachweis pflegen. Die Vertriebsrangfolge ist eine einfache Punktwertung. Versand und Antwort am jeweiligen Angebot eintragen. Nach fünf Tagen ohne erfasste Antwort und vor Ablauf erscheint eine interne Prüfung. Keine Kontaktaufnahme erfolgt automatisch.
+
+Bestätigte Verträge erzeugen eine Projektcheckliste. Weitere Projekte, Zeiten, Kosten und Website über die Kundenakte pflegen. Der Monatsbericht verwendet den gewählten Monat und lässt interne Kosten weg. Der Browserdruck ermöglicht eine PDF-Datei.
+
+## Überwachung und Assistent
+
+Nur berechtigte Domains aktivieren. Der tägliche Vercel-Job ab 06 Uhr UTC prüft öffentliche HTTPS-Startseiten über IPv4 und bewahrt Tagesmessungen bis zu 90 Tage auf. Er erkennt einfache HTML-Merkmale und das Zertifikatsende. Domainverlängerungen manuell eintragen. Die Messung liefert eine Momentaufnahme. Warnungen stehen im Dashboard und sind bei aktivierten Push-Erinnerungen Teil der Tagesmeldung. Für den Cronjob CRON_SECRET setzen.
+
+Die lokale Arbeitshilfe braucht keinen API-Schlüssel. Für KI-Texte OPENAI_API_KEY als Vercel-Secret setzen und neu deployen. Optional OPENAI_MODEL konfigurieren. Nur der bestätigte Bearbeitungstext wird an die OpenAI Responses API übertragen. Personenbezogene Angaben vorab entfernen, Datenschutz und API-Kosten prüfen.
+
+## Finanzen
+
+Der Finanzbereich ist auf inländische B2B-Leistungen mit 19 % Umsatzsteuer, deutscher IBAN und EUR ausgelegt. Bei Bestandskunden zuerst unter Stammdaten die bereits extern abgerechneten Zeiträume ausschließen. Einmalige Leistungen und volle abgelaufene Vertragsmonate sind eigene Abrechnungsvorschläge. Preis, Leistungszeitraum, Abnahme, Kundendaten, Rechnungsnummernkreis und Zahlungsziel vor dem Festschreiben prüfen. Die Kontodaten der letzten Rechnung dienen als Vorschlag. Bei Stundenleistungen den tatsächlichen Betrag vorab abgleichen.
+
+Das separate Finanzbuch bleibt beim Wiederherstellen der CRM-Sicherung erhalten. Rechnungen sind nach Freigabe festgeschrieben. Belege exportieren und separat archivieren. Der CSV-Export ist eine Arbeitshilfe. Storno, Korrekturen und Sonderfälle mit der Steuerberatung außerhalb der App bearbeiten. E-Rechnungen einschließlich benötigter Käuferreferenz und empfangsspezifischer Vorgaben vor dem Versand prüfen. Keine automatische Bankanbindung oder Übermittlung.
+
+Die Browsertests in test/business.py und test/agreement.py nur auf einer jeweils leeren lokalen Testdatenbank ausführen. Die Tests erzeugen verbindliche Testbuchungen bzw. Testverträge.

@@ -28,6 +28,9 @@ function contractForm(i, j = -1) {
         return alert(
           "Bezeichnung und Laufzeit prüfen. Bei Kündigung das Enddatum eintragen.",
         );
+      f.billId =
+        v.billId ||
+        (j < 0 ? uuid() : [db.contacts[i].cid, v.start, v.title].join("|"));
       mutate(i, "contracts", j, f, "Vertrag · " + f.title + " · " + f.state);
     },
   );
@@ -92,7 +95,7 @@ function office() {
     .flatMap((c) => items(c, "contracts"))
     .filter((v) => running(v, date))
     .reduce((s, v) => s + Number(v.fee), 0);
-  return `${contractQueue()}${offerQueue()}${dueOffice()}<section><h2>Bestandskunden · ${clients.length}</h2><p>${euro(recurring)} monatlich netto aus laufenden Verträgen am Plandatum</p><small>Verträge in der Kontaktakte anlegen. Fällige Prüftermine nach der Prüfung ändern oder leeren.</small>${clients
+  return `${contractQueue()}${offerQueue()}${dueOffice()}<section id="clients"><h2>Bestandskunden · ${clients.length}</h2><p>${euro(recurring)} monatlich netto aus laufenden Verträgen am Plandatum</p><small>Verträge in der Kontaktakte anlegen. Fällige Prüftermine nach der Prüfung ändern oder leeren.</small>${clients
     .map((c) => {
       const i = db.contacts.indexOf(c);
       return `<h3>${esc(c.firma)} ${notices.includes(i) ? '<span class="badge hot">Frist prüfen</span>' : ""}</h3><button onclick="fileView(${i})">Akte öffnen</button> ${contractRows(c, i)}`;
