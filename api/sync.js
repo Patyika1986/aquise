@@ -32,8 +32,11 @@ export default async function handler(req, res) {
     res.end(JSON.stringify(v));
   };
   const password = process.env.APP_PASSWORD;
-  if (!process.env.DATABASE_URL || !password || password.length < 16)
-    return send(503, { setup: true });
+  const issues = [];
+  if (!process.env.DATABASE_URL) issues.push("DATABASE_URL fehlt.");
+  if (!password) issues.push("APP_PASSWORD fehlt.");
+  else if (password.length < 16) issues.push("APP_PASSWORD muss mindestens 16 Zeichen lang sein.");
+  if (issues.length) return send(503, { setup: true, issues });
   if (
     req.method !== "POST" ||
     req.headers["x-aquise"] !== "1" ||

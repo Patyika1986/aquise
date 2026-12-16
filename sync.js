@@ -13,7 +13,7 @@ async function api(action, extra = {}) {
     signal: AbortSignal.timeout(12000),
   });
   const result = await response.json();
-  if (!response.ok) throw { code: response.status, setup: result.setup };
+  if (!response.ok) throw { code: response.status, setup: result.setup, issues: result.issues };
   return result;
 }
 function lock(message) {
@@ -37,7 +37,7 @@ function failure(e) {
     return;
   }
   const msg = e.setup
-    ? "Einrichtung fehlt. DATABASE_URL und APP_PASSWORD in Vercel hinterlegen."
+    ? (e.issues?.join(" ") || "Einrichtung unvollständig.") + " Bitte in Vercel für Production prüfen und neu bereitstellen."
     : e.code === 429
       ? "Zu viele Versuche. Bitte nach 15 Minuten erneut versuchen."
       : "Verbindung fehlgeschlagen. Datenbank und Internet prüfen.";
