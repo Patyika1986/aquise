@@ -26,8 +26,24 @@ with sync_playwright() as pw:
     click("＋ Aufgabe oder Termin");fill("next","Test");click("Termin speichern")
     a.evaluate("fileView(0)");click("＋ Aufgabe oder Termin");fill("next","Test zwei");fill("time","13:00");click("Termin speichern");sync()
     a.evaluate("go(0)");assert a.locator(".agenda .entry").count()==2
-    a.evaluate("fileView(0)");click("＋ Angebot")
-    a.select_option("dialog [name=pack]",index=1);fill("scope","Paket mit Hosting und Wartung.");check();click("Angebot speichern");sync()
+    a.evaluate("go(8)");check()
+    if a.evaluate("catalog.length"):
+        assert a.locator(".priceitem").count()==25
+        click("Interne Kalkulation");check()
+        with a.expect_download() as doc:click("Internes PDF ↓")
+        assert "Pruefung" in doc.value.suggested_filename
+        click("Kundenpreisliste")
+        with a.expect_download() as doc:click("Kunden-PDF ↓")
+        assert doc.value.suggested_filename=="Preisliste-B2B.pdf"
+        a.fill("#priceQuery","Profil Aktiv");click("Angebot erstellen");a.select_option("dialog [name=client]",index=1);click("Zum Angebot")
+        a.check("dialog [name=paid]");assert a.input_value("dialog [name=setup]")=="0";click("Abbrechen")
+        a.fill("#priceQuery","Onepager");click("Angebot erstellen");a.select_option("dialog [name=client]",index=1);click("Zum Angebot")
+        assert a.evaluate("document.querySelector('[name=setup]').value==catalog[0].setup")
+        a.select_option("dialog [name=basis]",value="web")
+    else:
+        a.evaluate("fileView(0)");click("＋ Angebot")
+        fill("title","Onepager");fill("setup","299");fill("months","24");fill("monthly","50")
+    fill("scope","Paket mit Hosting und Wartung.");check();click("Angebot speichern");sync()
     assert a.evaluate("db.contacts[0].value")=="1499"
     a.evaluate("fileView(0)")
     with a.expect_download() as save:click("PDF ↓")

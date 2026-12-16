@@ -22,6 +22,7 @@ export function server() {
         "/schutz.js",
         "/shared.js",
         "/office.js",
+        "/prices.js",
         "/workflow.js",
         "/tools.js",
         "/csv.js",

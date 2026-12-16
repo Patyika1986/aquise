@@ -358,7 +358,7 @@
         "Social Media",
         "Gesprächsskripte",
         "Daten",
-        "Vertrieb","Büro","Eingang",
+        "Vertrieb","Büro","Eingang","Preise",
       ];
     let db = {
         start: today(),
@@ -473,7 +473,7 @@
         "Selbstständige",
         "Onepager",
         "Was kostet eine neue Seite in zwei Jahren?",
-        "Zeige 299 € netto Einrichtung.",
+        "Zeige den regulären Websitepreis von 299 € netto für die Einrichtung.",
         "Rechne 24 × 50 € netto hinzu.",
         "Das ergibt 1.499 € netto für die Mindestlaufzeit.",
         "leistungen/webdesign",
@@ -539,7 +539,7 @@
       duplicateSet=duplicates();
       $("nav").innerHTML =
         "<strong><i>↗</i>Peters Digital Factory</strong>" +
-        [0, 1, 7, 5, 6, 2, 3, 4]
+        [0, 1, 7, 5, 8, 6, 2, 3, 4]
           .map(
             (i) =>
               '<button class="' +
@@ -557,7 +557,8 @@
         '</h1><div class="row"><button onclick="shift(-1)" aria-label="Vortag">‹</button><input type="date" aria-label="Plandatum" value="' +
         date +
         '" onchange="change(this.value)"><button onclick="shift(1)" aria-label="Folgetag">›</button><button onclick="change(today())">Heute</button></div></div>' +
-        [plan, contacts, social, guide, data, sales, office, intake][page]();
+        [plan, contacts, social, guide, data, sales, office, intake, pricePage][page]();
+      if(page===8)drawPrices();
       if (page === 1) renderContacts();
       if(page===7||page===0)loadInbox();
       if ($("journal")) drawJournal();
@@ -669,7 +670,7 @@ Peter Lakatos · Peters Digital Factory
 https://peters-digital-factory.de/impressum.html</p>
 <h3>Vereinbarte Nachfrage</h3><p>Guten Tag [Name], wie am [Datum] vereinbart melde ich mich zu Ihrem Angebot für [Leistung]. Ist der Umfang passend oder möchten Sie einen Punkt gemeinsam klären? Viele Grüße, Peter Lakatos</p></section>
 <section><h2>Kontaktregeln in Deutschland</h2><p>Werbe-E-Mails brauchen grundsätzlich vorherige ausdrückliche Einwilligung, auch im Geschäftskontakt. Die Bestandskundenausnahme setzt alle Bedingungen aus Absatz 3 voraus. Auch eine Werbemail zur Bitte um Erlaubnis vermeiden. Keine ungefragten Werbe-Direktnachrichten.</p><p>Für Werbeanrufe bei Verbrauchern ist vorherige ausdrückliche Einwilligung erforderlich. Bei Unternehmen muss mindestens eine mutmaßliche Einwilligung gerade zum Anruf aus konkreten Umständen folgen. Eine öffentliche Telefonnummer oder eine alte Website allein reichen nicht. Im Zweifel nur angeforderte Rückrufe. Widersprüche sofort beachten, Daten minimieren, DSGVO-Informationspflichten und Löschfristen prüfen.</p><a href="https://www.gesetze-im-internet.de/uwg_2004/__7.html">§ 7 UWG ↗</a></section>
-<section><h2>Deine Website · zuerst umsetzen</h2><p>1. Verlinke aus jedem Beitrag direkt zur passenden Leistung. Die Startseite bietet viele Wege. Stelle deine zwei Reinigungsreferenzen und Zimmerplan weiter oben vor.</p><p>2. Teste eine eigene Einstiegsseite mit „Webseiten und Einsatzplanung für Reinigungsfirmen aus Nürnberg“ und einem Button „Meine Webseite prüfen lassen“. Zeige neben dem Button einen konkreten Beispielablauf.</p><p>3. Unterscheide die Modernisierung eines geeigneten Onepagers für 199 € netto einmalig vom Neubau mit 299 € Einrichtung und 24 × 50 € netto. Google-Profil ab 249 € netto Einrichtung separat anbieten. Bei Anwendungen zuerst einen Ablauf skizzieren.</p><p>4. Ergänze im Anfrageformular optional den gewünschten Kontaktweg und die Quelle. Verlinke aktive Profile neben TikTok. Prüfe jeden Sonntag, welcher Kanal Gespräche und Aufträge gebracht hat.</p><a href="https://peters-digital-factory.de/referenz.html">Referenzen öffnen ↗</a></section>`;
+<section><h2>Deine Website · zuerst umsetzen</h2><p>1. Verlinke aus jedem Beitrag direkt zur passenden Leistung. Die Startseite bietet viele Wege. Stelle deine zwei Reinigungsreferenzen und Zimmerplan weiter oben vor.</p><p>2. Teste eine eigene Einstiegsseite mit „Webseiten und Einsatzplanung für Reinigungsfirmen aus Nürnberg“ und einem Button „Meine Webseite prüfen lassen“. Zeige neben dem Button einen konkreten Beispielablauf.</p><p>3. Reguläre Websitepreise (für Einstiegspreise siehe „Preise“). Unterscheide die Modernisierung eines geeigneten Onepagers für 199 € netto einmalig vom Neubau mit 299 € Einrichtung und 24 × 50 € netto. Google-Profil ab 249 € netto Einrichtung separat anbieten. Bei Anwendungen zuerst einen Ablauf skizzieren.</p><p>4. Ergänze im Anfrageformular optional den gewünschten Kontaktweg und die Quelle. Verlinke aktive Profile neben TikTok. Prüfe jeden Sonntag, welcher Kanal Gespräche und Aufträge gebracht hat.</p><a href="https://peters-digital-factory.de/referenz.html">Referenzen öffnen ↗</a></section>`;
     }
     function data() {
       return connections()+'<section><h2>Lokale Sicherung</h2><p>Die Datenbank synchronisiert alle angemeldeten Geräte. Warte vor dem Schließen auf „Synchronisiert“. Nutze ein geschütztes Gerät und bewahre die unverschlüsselte JSON-Datei sicher auf. Nur eigene Sicherungen importieren. Dokumentdateien, Website-Eingang und Verbindungen sind separat gespeichert. Eine Wiederherstellung entfernt Dokumente zu nicht mehr vorhandenen Akten.</p><button class="primary" onclick="backup()">Sicherung herunterladen</button><h3>Wiederherstellen</h3><input type="file" accept=".json" onchange="restore(this.files[0])"></section>';
@@ -735,7 +736,7 @@ https://peters-digital-factory.de/impressum.html</p>
       }
     }
   </script>
-  <script src="/shared.js"></script><script src="/office.js"></script><script src="/workflow.js"></script><script src="/tools.js"></script><script src="/csv.js"></script>
+  <script src="/shared.js"></script><script src="/prices.js"></script><script src="/office.js"></script><script src="/workflow.js"></script><script src="/tools.js"></script><script src="/csv.js"></script>
   <script src="/crm.js"></script>
   <script src="/vertrieb.js"></script>
   <script src="/schutz.js"></script>

@@ -105,19 +105,11 @@ function fileView(i) {
   );
   listDocs(i);
 }
-const packs = [
-  ["Individuelles Projekt", 0, 0, 0],
-  ["Onepager inkl. Hosting und Wartung", 299, 50, 24],
-  ["Website mit bis zu fünf Seiten inkl. Hosting und Wartung", 499, 70, 24],
-  ["Modernisierung Onepager", 199, 0, 0],
-  ["Modernisierung bis fünf Seiten", 350, 0, 0],
-  ["Google-Unternehmensprofil einrichten", 249, 0, 0],
-];
 const net = (q) =>
   (Math.round(+q.setup * 100) +
     Math.round(+q.monthly * 100) * Number(q.months)) /
   100;
-function quoteForm(i, j = -1) {
+function quoteForm(i, j = -1, selected = -1) {
   const c = db.contacts[i],
     q = items(c, "quotes")[j] || {
       number:
@@ -136,18 +128,22 @@ function quoteForm(i, j = -1) {
   if (!canReach(c)) return;
   dialogForm(
     "Angebot erstellen",
-    field(
-      "pack",
-      "Paket übernehmen",
-      null,
-      packs.map((p) => p[0]),
-    ) +
+    priceSelector() +
       `<div class="grid">${field("number", "Angebotsnummer", q.number)}${field("issued", "Datum", q.issued, "date")}${field("until", "Gültig bis", q.until, "date")}${field("title", "Projekt", q.title)}</div>` +
       box("to", "Empfänger und Anschrift", q.to, 3) +
       box("scope", "Leistungen, Übergabe und Zahlungsbedingungen", q.scope) +
-      `<div class="grid">${cash("setup", "Einmalig netto (€)", q.setup)}${cash("monthly", "Monatlich netto (€)", q.monthly)}${field("months", "Mindestlaufzeit in Monaten", q.months, "number")}</div><p id="quoteTotal"></p><small>Der Gesamtwert ersetzt den Wert der Verkaufschance. Die Phase bleibt unverändert. Download danach unter Akte → Angebote.</small>`,
+      `<div class="grid">${cash("setup", "Einmalig netto (€)", q.setup)}${cash("monthly", "Monatlich netto (€)", q.monthly)}${field("months", "Berechnete Monate", q.months, "number")}</div><p id="quoteTotal"></p><small>Der Gesamtwert ersetzt den Wert der Verkaufschance. Die Phase bleibt unverändert. Download danach unter Akte → Angebote.</small>`,
     async (f) => {
       delete f.pack;
+      delete f.basis;
+      delete f.paid;
+      if (f.term === "monthly" && +f.months !== 1)
+        return alert(
+          "Für monatlich kündbare KI-Pakete den ersten Monat angeben.",
+        );
+      if (f.term === "google" && +f.months !== 3)
+        return alert("Google-Betreuung hat drei Monate Mindestlaufzeit.");
+      if (!+f.monthly) f.term = "";
       if (
         !f.title.trim() ||
         !f.to.trim() ||
@@ -184,14 +180,6 @@ function quoteForm(i, j = -1) {
   );
   const form = $("modal").querySelector("form"),
     el = form.elements;
-  el.pack.onchange = () => {
-    const [title, setup, monthly, months] = packs[el.pack.selectedIndex];
-    Object.assign(el.title, { value: title });
-    el.setup.value = setup;
-    el.monthly.value = monthly;
-    el.months.value = months;
-    form.oninput();
-  };
   form.oninput = () => {
     const n = net(Object.fromEntries(new FormData(form)));
     $("quoteTotal").textContent =
@@ -200,6 +188,7 @@ function quoteForm(i, j = -1) {
       euro(Math.round(n * 119) / 100) +
       " inkl. 19 % USt.";
   };
+  setupRates(form, selected, q);
   form.oninput();
 }
 function download64(data, name, type) {

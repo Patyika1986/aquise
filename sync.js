@@ -18,6 +18,8 @@ async function api(action, extra = {}) {
   return result;
 }
 function lock(message) {
+  catalog = [];
+  internalView = false;
   active = false;
   $("workspace").hidden = true;
   $("modal").close();
@@ -89,6 +91,13 @@ async function refresh() {
   busy = true;
   try {
     const result = await api("read");
+    if (!active) {
+      try {
+        catalog = (await api("pricing", { name: "catalog" })).data;
+      } catch {
+        catalog = [];
+      }
+    }
     if (active && (dirty || editing())) return;
     if (
       active &&

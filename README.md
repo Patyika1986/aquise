@@ -72,3 +72,9 @@ Der Browser-Test in test/crm.py benötigt Playwright, Chromium und eine leere lo
 * **Daten → Push aktivieren & testen** auf jedem gewünschten Gerät. Auf iOS zuerst zum Home-Bildschirm hinzufügen. VAPID-Schlüssel werden in Neon angelegt. Vercel Cron ruft /api/reminders täglich um 06 Uhr UTC auf. Es gibt eine generische Tagesmeldung für offene Termine, Fristen und Beiträge. Für signierte Aufrufe CRON_SECRET als geheime Vercel-Variable setzen. Ohne diese Variable wird der Aufruf nach Zeitfenster und User-Agent gefiltert und auf einen Versand pro Tag begrenzt. Das ist keine Authentifizierung.
 * **Daten → Privaten Link erzeugen** erstellt einen widerrufbaren, vertraulichen Kalenderlink. Am Desktop in Google Kalender unter Weitere Kalender → Über URL abonnieren. Einseitig, Aktualisierung durch Google. Firma, Terminart und Zeit werden an den Kalenderdienst übertragen. Der Link gewährt Lesezugriff ohne Login. Bei Verlust widerrufen und externes Abo löschen.
 * Die lokale Test-Suite test/office.py benötigt eine separate leere Datenbank wie test/crm.py und CRM_PORT. Keine Tests mit Produktionsdaten durchführen.
+
+## Preislisten
+
+**Preise** zeigt die B2B-Einstiegspreise zeilenweise. Antippen öffnet die Leistungsbeschreibung und Gesamtkosten. Kopieren übernimmt alle Kundenzeilen, unabhängig vom Suchfilter. Interne Kalkulation und Kundenunterlagen haben getrennte Downloads. Die Preise und Dokumente liegen separat in Neon unter dem Präfix pricing-v1 und sind ausschließlich über die angemeldete Sitzung abrufbar. Die JSON-Kontaktsicherung enthält sie nicht.
+
+**Angebot erstellen** übernimmt die gewählte Leistung und ihren Einstiegspreis. Bei veröffentlichten Paketen steht zusätzlich der Websitepreis zur Wahl. Die Beträge im erstellten Angebot werden unabhängig vom Katalog gespeichert. Ohne installierten Katalog können individuelle Angebote weiterhin manuell erstellt werden.

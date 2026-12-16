@@ -429,3 +429,84 @@ details summary {
 .brief {
   padding: 12px;
 }
+.pricehead h2 {
+  margin-top: 20px;
+}
+.priceitem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 12px;
+  padding: 7px 0;
+  border-top: 1px solid #e1e6f0;
+}
+.priceitem + h2 {
+  margin-top: 24px;
+}
+.priceitem details {
+  margin: 0;
+  min-width: 0;
+}
+.priceitem summary {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) minmax(290px, 46%);
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  font-weight: 500;
+}
+.priceitem summary::-webkit-details-marker {
+  display: none;
+}
+.priceitem summary::before {
+  content: "+";
+  color: #6852c9;
+  font-weight: bold;
+}
+.priceitem details[open] summary::before {
+  content: "−";
+}
+.priceitem summary span {
+  color: #4636b2;
+  font-weight: 600;
+}
+.priceitem details p,
+.priceitem details small {
+  margin: 6px 0 8px 22px;
+}
+.priceitem button {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.priceitem .oldprice {
+  grid-column: 1/-1;
+  margin-left: 22px;
+}
+#rates[hidden],
+#paidLabel[hidden] {
+  display: none;
+}
+@media (max-width: 800px) {
+  .priceitem summary {
+    grid-template-columns: 14px minmax(0, 1fr);
+    gap: 3px;
+  }
+  .priceitem summary span {
+    grid-column: 2;
+    font-size: 13px;
+  }
+  .priceitem button {
+    font-size: 0;
+    padding: 7px;
+  }
+  .priceitem button::after {
+    content: "+ Angebot";
+    font-size: 12px;
+  }
+}
+@media(max-width:800px){
+ .priceitem{position:relative;grid-template-columns:1fr}
+ .priceitem summary strong{padding-right:84px;min-height:26px}
+ .priceitem button{position:absolute;top:8px;right:0}
+}
